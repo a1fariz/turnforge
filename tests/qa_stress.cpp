@@ -14,8 +14,9 @@ void require(bool condition, const char* message) {
 }
 bool sameState(const Game& a, const Game& b) {
     if (a.walls != b.walls || a.phase != b.phase || a.round != b.round || a.moved != b.moved ||
-        a.attacked != b.attacked || a.guarding != b.guarding || a.enemyIndex != b.enemyIndex ||
-        a.player.position != b.player.position || a.player.hp != b.player.hp || a.log != b.log || a.message != b.message)
+        a.attacked != b.attacked || a.guarding != b.guarding || a.moveOrigin != b.moveOrigin ||
+        a.enemyIndex != b.enemyIndex || a.player.position != b.player.position ||
+        a.player.hp != b.player.hp || a.log != b.log || a.message != b.message)
         return false;
     for (std::size_t i = 0; i < a.enemies.size(); ++i)
         if (a.enemies[i].position != b.enemies[i].position || a.enemies[i].hp != b.enemies[i].hp) return false;
@@ -27,6 +28,7 @@ void invariants(const Game& game) {
     require(game.log.size() <= 5 && game.round >= 1, "Journal or round invariant");
     require(!game.guarding || (game.attacked && game.moved &&
         (game.phase == Phase::PlayerTurn || game.phase == Phase::EnemyTurn)), "Invalid guard lifecycle");
+    require(!game.moved || (inBounds(game.moveOrigin) && !game.wallAt(game.moveOrigin)), "Invalid move origin");
     require(game.phase != Phase::Lost || game.player.hp == 0, "Lost with surviving player");
     require(game.phase != Phase::Won || (!game.enemies[0].alive() && !game.enemies[1].alive()), "Won with surviving enemy");
     for (std::size_t i = 0; i < game.enemies.size(); ++i) {
@@ -89,7 +91,7 @@ int main() {
             for (int step = 0; step < 200; ++step) {
                 const auto before = game;
                 auto replay = game;
-                const int action = static_cast<int>(random() % 7);
+                const int action = static_cast<int>(random() % 8);
                 Position target{static_cast<int>(random() % 12) - 2, static_cast<int>(random() % 12) - 2};
                 if (action == 0 && game.canMove()) {
                     const auto range = game.movementDistances();
@@ -108,6 +110,7 @@ int main() {
                         case 2: return state.tryAttack(enemy);
                         case 3: return state.tryGuard();
                         case 4: case 5: return state.endTurn();
+                        case 6: return state.tryUndoMove();
                         default: state.toTitle(); state.start(); return true;
                     }
                 };

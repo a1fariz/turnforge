@@ -42,6 +42,7 @@ struct Game {
     bool moved = false;
     bool attacked = false;
     bool guarding = false;
+    Position moveOrigin{1, 6};
     int enemyIndex = 0;
     std::vector<std::string> log;
     std::string message;
@@ -53,11 +54,13 @@ struct Game {
     bool occupied(Position p) const;
     int enemyAt(Position p) const;
     bool canMove() const;
+    bool canUndoMove() const;
     bool canAttack(int enemy) const;
     bool canGuard() const;
     std::vector<Position> path(Position from, Position to) const;
     std::array<int, GridSize * GridSize> movementDistances() const;
     bool tryMove(Position to);
+    bool tryUndoMove();
     bool tryAttack(int enemy);
     bool tryGuard();
     bool endTurn();

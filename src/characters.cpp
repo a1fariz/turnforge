@@ -157,6 +157,12 @@ bool Characters::selfCheck() const {
         if (!turnforge::inBounds(tile) || game.wallAt(tile) || !probe.valid()) return false;
     }
     if (probe.busy() || probe.actors[0].position.x != 3 || probe.actors[0].position.y != 1) return false;
+    if (!game.tryUndoMove()) return false;
+    probe.update(game, 0);
+    if (!probe.busy()) return false;
+    for (int i = 0; i < 40; ++i) probe.update(game, 0.03f);
+    if (probe.busy() || probe.actors[0].position.x != 1 || probe.actors[0].position.y != 2) return false;
+    if (!game.tryMove({3, 1})) return false;
     game.moved = false;
     game.enemies[0] = {{3, 0}, 6};
     game.enemies[1].hp = 0;

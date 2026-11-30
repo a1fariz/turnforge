@@ -422,6 +422,7 @@ Arena di kiri dan status di kanan, ukuran jendela awal tetap 1280×720. Resize t
 |---|---|
 | Enter / Start | Memulai dari `Title` |
 | Klik kiri lantai valid | Gerak saat `PlayerTurn` dan jatah tersedia |
+| Z / Batal Gerak | Mengembalikan posisi sebelum serang atau bertahan pada giliran yang sama |
 | Klik kiri musuh valid | Serang saat `PlayerTurn` dan jatah tersedia |
 | G / Bertahan | Menghabiskan serangan dan sisa gerak untuk perlindungan sampai giliran pemain berikutnya |
 | Space / End Turn | Mengakhiri `PlayerTurn` |

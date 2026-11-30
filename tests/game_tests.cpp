@@ -463,6 +463,39 @@ void previewPhasesAndBlocked() {
            "Preview must show the orthogonal route around a wall, not a direct diagonal");
     expectPreviewMatches(game);
 }
+void undoMoveRules() {
+    Game game;
+    expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo on title");
+    game.start();
+    expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo before moving");
+    const auto initialIntents = game.enemyIntents();
+    expect(game.tryMove({4, 6}) && game.canUndoMove(), "Undo should be available after moving");
+    expect(game.tryUndoMove(), "Undo move failed");
+    expect(game.player.position == Position{1, 6} && !game.moved && game.canMove() && !game.canUndoMove(),
+           "Undo should restore origin and movement");
+    expect(!game.tryUndoMove(), "Cannot undo twice in a row");
+    const auto restoredIntents = game.enemyIntents();
+    expect(restoredIntents.size() == initialIntents.size() && restoredIntents[1].route == initialIntents[1].route,
+           "Preview should match origin after undo");
+
+    auto attackLock = emptyArena();
+    attackLock.enemies[0] = {{3, 6}, 6};
+    expect(attackLock.tryMove({2, 6}) && attackLock.tryAttack(0), "Move then attack setup");
+    expect(!attackLock.canUndoMove() && !attackLock.tryUndoMove() && attackLock.player.position == Position{2, 6},
+           "Attack must lock undo");
+
+    game.start();
+    expect(game.tryMove({2, 6}) && game.tryGuard(), "Move then guard setup");
+    expect(!game.canUndoMove() && !game.tryUndoMove() && game.player.position == Position{2, 6},
+           "Guard must lock undo");
+
+    game.start();
+    expect(game.tryMove({2, 6}) && game.endTurn(), "Move then end turn setup");
+    expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo during enemy turn");
+    resolveEnemies(game);
+    expect(!game.canUndoMove() && !game.tryUndoMove() && game.player.position == Position{2, 6},
+           "Cannot undo previous round movement");
+}
 } // namespace
 
 int main() {
@@ -482,7 +515,8 @@ int main() {
         {"read-only deterministic enemy preview", previewIsReadOnly},
         {"preview updates after movement and kills", previewUpdatesAfterActions},
         {"guard and lethal enemy preview", previewGuardAndLethal},
-        {"preview phases blocked and corner", previewPhasesAndBlocked}};
+        {"preview phases blocked and corner", previewPhasesAndBlocked},
+        {"undo move rules and locks", undoMoveRules}};
     int failures = 0;
     for (const auto& test : tests) {
         try { test.second(); std::cout << "PASS " << test.first << '\n'; }

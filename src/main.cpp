@@ -26,6 +26,7 @@ constexpr int DemoFps = 30;
 constexpr int DemoFrames = DemoFps * 66;
 constexpr Rectangle Board{72, 128, 512, 512};
 constexpr Rectangle StartButton{72, 558, 370, 62};
+constexpr Rectangle UndoButton{728, 294, 224, 45};
 constexpr Rectangle GuardButton{728, 378, 224, 54};
 constexpr Rectangle EndButton{976, 378, 224, 54};
 constexpr Rectangle RestartButton{420, 426, 440, 60};
@@ -68,10 +69,10 @@ void card(Rectangle r, Color fill = Panel) {
     DrawRectangleRoundedLinesEx(r, 0.09f, 6, 1, Border);
 }
 bool hovered(Rectangle r) { return CheckCollisionPointRec(GetMousePosition(), r); }
-void button(const std::string& label, Rectangle r, bool enabled = true) {
+void button(const std::string& label, Rectangle r, bool enabled = true, int size = 20) {
     const Color fill = enabled ? (hovered(r) ? Color{143, 237, 210, 255} : Teal) : Border;
     DrawRectangleRounded(r, 0.12f, 8, fill);
-    centered(label, r, 20, enabled ? Background : Muted);
+    centered(label, r, size, enabled ? Background : Muted);
 }
 Position tileAt(Vector2 mouse) {
     if (mouse.x < Board.x || mouse.y < Board.y ||
@@ -188,9 +189,13 @@ void hud(const Game& g, const Characters& characters, const std::vector<EnemyInt
         }
         text(action, 976, row + 20, 10, Muted);
     }
-    card({728, 294, 224, 45}, {29, 44, 59, 255});
+    if (g.canUndoMove()) {
+        button("BATAL GERAK [Z]", UndoButton, !characters.busy(), 18);
+    } else {
+        card(UndoButton, {29, 44, 59, 255});
+        text(std::string("GERAK  ") + (ours && !g.moved && !g.attacked ? "SIAP" : "--"), 746, 309, 16, ours && g.canMove() ? Teal : Muted);
+    }
     card({976, 294, 224, 45}, {29, 44, 59, 255});
-    text(std::string("GERAK  ") + (ours && !g.moved && !g.attacked ? "SIAP" : "--"), 746, 309, 16, ours && g.canMove() ? Teal : Muted);
     text(std::string("SERANG  ") + (ours && !g.attacked ? "SIAP" : "--"), 994, 309, 16, ours && !g.attacked ? Teal : Muted);
     text("Bertahan memakai jatah serang dan gerak.", 728, 351, 16, Muted);
     button(g.guarding ? "PERISAI AKTIF" : "BERTAHAN [G]", GuardButton, g.canGuard() && !characters.busy());
@@ -227,7 +232,7 @@ void draw(const Game& g, const Characters& characters) {
     board(g, characters, Board, true, intents);
     hud(g, characters, intents);
     text("PANAH E1/E2: TUJUAN / BINGKAI PEMAIN: SERANG", 72, 655, 12, Muted);
-    text("KLIK: GERAK / SERANG", 72, 681, 12, Muted);
+    text("KLIK: GERAK / SERANG   [Z] BATAL GERAK", 72, 681, 12, Muted);
     text("[ESC] MENU", 466, 681, 12, Muted);
     if ((g.phase == Phase::Won || g.phase == Phase::Lost) && !characters.busy()) result(g);
 }
@@ -242,6 +247,8 @@ void input(Game& g, float& enemyTimer, const Characters& characters) {
     } else if (g.phase == Phase::PlayerTurn) {
         if (IsKeyPressed(KEY_SPACE) || (click && hovered(EndButton))) {
             g.endTurn(); enemyTimer = 0;
+        } else if (IsKeyPressed(KEY_Z) || (click && g.canUndoMove() && hovered(UndoButton))) {
+            g.tryUndoMove();
         } else if (IsKeyPressed(KEY_G) || (click && hovered(GuardButton))) {
             g.tryGuard();
         } else if (click) {
@@ -315,27 +322,35 @@ bool inputSelfCheck(const Characters& characters) {
         std::cout << "PASS input: " << name << '\n';
     };
     try {
-        key(KEY_G); key(KEY_SPACE); key(KEY_R); tile({2, 6});
+        key(KEY_G); key(KEY_SPACE); key(KEY_R); key(KEY_Z); tile({2, 6});
         check(game.phase == Phase::Title, "title rejects arena and gameplay keys");
         key(KEY_ENTER);
         check(game.phase == Phase::PlayerTurn && game.canMove() && timer == 0, "Enter starts a match");
         for (Vector2 p : {Vector2{71, 160}, {584, 160}, {104, 127}, {104, 640}, {700, 200}})
             click(static_cast<int>(p.x), static_cast<int>(p.y));
+        click(840, 316); key(KEY_Z);
         tile(game.player.position); tile({2, 2}); tile({5, 6}); tile(game.enemies[0].position);
         check(game.player.position == Position{1, 6} && !game.moved && !game.attacked,
-              "outside, own, wall, distant tile and distant target clicks preserve actions");
+              "outside, own, wall, distant tile, undo and distant target clicks preserve actions");
         tile({2, 6}); probe.update(game, 0);
         check(game.player.position == Position{2, 6} && probe.busy(), "reachable click starts movement");
-        key(KEY_G); key(KEY_SPACE); click(1080, 405);
-        check(game.phase == Phase::PlayerTurn && !game.guarding && !game.attacked, "busy animation blocks gameplay input");
+        key(KEY_G); key(KEY_Z); key(KEY_SPACE); click(1080, 405);
+        check(game.phase == Phase::PlayerTurn && !game.guarding && !game.attacked && game.player.position == Position{2, 6},
+              "busy animation blocks gameplay input");
         key(KEY_ESCAPE); probe.update(game, 0);
         check(game.phase == Phase::Title && !probe.busy(), "Escape interrupts movement and clears presentation");
-        click(250, 585); tile({2, 6}); probe.update(game, 0);
-        for (int i = 0; i < 40; ++i) probe.update(game, 0.03f);
+        click(250, 585); tile({2, 6}); settle();
+        click(840, 316); probe.update(game, 0);
+        check(game.player.position == Position{1, 6} && !game.moved && probe.busy(), "Undo button returns player to origin");
+        settle();
+        tile({2, 6}); settle();
+        key(KEY_Z); settle();
+        check(game.player.position == Position{1, 6} && !game.moved && game.canMove(), "Z key undoes movement and restores move");
+        tile({2, 6}); settle();
         click(840, 405);
         check(game.guarding && game.moved && game.attacked, "Start and Guard buttons allow move then guard");
-        tile({3, 6}); key(KEY_G);
-        check(game.player.position == Position{2, 6} && game.guarding, "guard blocks further moves and stacking");
+        tile({3, 6}); key(KEY_G); key(KEY_Z);
+        check(game.player.position == Position{2, 6} && game.guarding, "guard blocks further moves, undo and stacking");
         key(KEY_SPACE);
         check(game.phase == Phase::EnemyTurn && game.guarding && timer == 0, "Space ends turn and preserves protection");
         key(KEY_G); tile({3, 6}); click(1080, 405);

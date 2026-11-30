@@ -70,6 +70,7 @@ int Game::enemyAt(Position p) const {
     return -1;
 }
 bool Game::canMove() const { return phase == Phase::PlayerTurn && !moved && !attacked; }
+bool Game::canUndoMove() const { return phase == Phase::PlayerTurn && moved && !attacked; }
 bool Game::canAttack(int enemy) const {
     return phase == Phase::PlayerTurn && !attacked && enemy >= 0 &&
         enemy < static_cast<int>(enemies.size()) && enemies[enemy].alive() &&
@@ -115,9 +116,21 @@ bool Game::tryMove(Position to) {
     if (route.empty()) return reject("Tidak ada jalur menuju petak itu.");
     const auto steps = static_cast<int>(route.size()) - 1;
     if (steps > 3) return reject("Jarak gerak maksimal tiga langkah.");
+    moveOrigin = player.position;
     player.position = to;
     moved = true;
     note("Pemain bergerak " + std::to_string(steps) + " langkah.");
+    return true;
+}
+
+bool Game::tryUndoMove() {
+    if (phase != Phase::PlayerTurn) return reject("Batal gerak hanya pada giliran pemain.");
+    if (!moved) return reject("Belum ada gerak yang dapat dibatalkan.");
+    if (attacked) return reject("Tidak bisa batal gerak setelah serang atau bertahan.");
+    if (wallAt(moveOrigin) || occupied(moveOrigin)) return reject("Petak asal tidak tersedia.");
+    player.position = moveOrigin;
+    moved = false;
+    note("Gerak dibatalkan.");
     return true;
 }
 
@@ -170,6 +183,7 @@ void Game::finishEnemyTurn() {
     moved = false;
     attacked = false;
     guarding = false;
+    moveOrigin = player.position;
     note("Ronde " + std::to_string(round) + ". Giliranmu.");
 }
 
