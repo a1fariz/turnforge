@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <queue>
 #include <utility>
 
 namespace turnforge {
@@ -21,19 +20,20 @@ Search search(const Game& game, Position start) {
     result.distances.fill(-1);
     result.parents.fill(-1);
     if (!inBounds(start) || game.wallAt(start)) return result;
-    std::queue<Position> queue;
-    queue.push(start);
+    std::array<Position, GridSize * GridSize> queue{};
+    int head = 0;
+    int tail = 0;
+    queue[tail++] = start;
     result.distances[index(start)] = 0;
-    while (!queue.empty()) {
-        const auto current = queue.front();
-        queue.pop();
+    while (head < tail) {
+        const auto current = queue[head++];
         for (auto d : Directions) {
             Position next{current.x + d.x, current.y + d.y};
             if (!inBounds(next) || game.wallAt(next) || game.occupied(next) ||
                 result.distances[index(next)] != -1) continue;
             result.distances[index(next)] = result.distances[index(current)] + 1;
             result.parents[index(next)] = index(current);
-            queue.push(next);
+            queue[tail++] = next;
         }
     }
     return result;
@@ -70,7 +70,9 @@ int Game::enemyAt(Position p) const {
     return -1;
 }
 bool Game::canMove() const { return phase == Phase::PlayerTurn && !moved && !attacked; }
-bool Game::canUndoMove() const { return phase == Phase::PlayerTurn && moved && !attacked; }
+bool Game::canUndoMove() const {
+    return phase == Phase::PlayerTurn && moved && !attacked && !wallAt(moveOrigin) && !occupied(moveOrigin);
+}
 bool Game::canAttack(int enemy) const {
     return phase == Phase::PlayerTurn && !attacked && enemy >= 0 &&
         enemy < static_cast<int>(enemies.size()) && enemies[enemy].alive() &&
@@ -119,6 +121,7 @@ bool Game::tryMove(Position to) {
     moveOrigin = player.position;
     player.position = to;
     moved = true;
+    lastAttacker = -1;
     note("Pemain bergerak " + std::to_string(steps) + " langkah.");
     return true;
 }
@@ -130,7 +133,9 @@ bool Game::tryUndoMove() {
     if (wallAt(moveOrigin) || occupied(moveOrigin)) return reject("Petak asal tidak tersedia.");
     player.position = moveOrigin;
     moved = false;
-    note("Gerak dibatalkan.");
+    lastAttacker = -1;
+    if (!log.empty() && log.back().rfind("Pemain bergerak ", 0) == 0) log.pop_back();
+    message = "Gerak dibatalkan.";
     return true;
 }
 
@@ -142,6 +147,7 @@ bool Game::tryAttack(int enemy) {
     target.hp = std::max(0, target.hp - 3);
     attacked = true;
     moved = true;
+    lastAttacker = -1;
     note("Serang E" + std::to_string(enemy + 1) + ": -3 HP.");
     if (!target.alive()) note("E" + std::to_string(enemy + 1) + " dikalahkan.");
     if (std::none_of(enemies.begin(), enemies.end(), [](const Unit& u) { return u.alive(); })) {
@@ -155,6 +161,7 @@ bool Game::endTurn() {
     if (phase != Phase::PlayerTurn) return reject("Giliran pemain belum aktif.");
     phase = Phase::EnemyTurn;
     enemyIndex = 0;
+    lastAttacker = -1;
     note("Giliran musuh. Amati posisi mereka.");
     return true;
 }
@@ -165,6 +172,7 @@ bool Game::tryGuard() {
     guarding = true;
     moved = true;
     attacked = true;
+    lastAttacker = -1;
     note("Bertahan aktif: damage musuh 2 -> 1.");
     return true;
 }
@@ -189,6 +197,7 @@ void Game::finishEnemyTurn() {
 
 void Game::stepEnemy() {
     if (phase != Phase::EnemyTurn) return;
+    lastAttacker = -1;
     const int current = activeEnemy();
     if (current == -1) {
         finishEnemyTurn();
@@ -236,6 +245,7 @@ void Game::stepEnemy() {
     if (distance(enemy.position, player.position) == 1) {
         const int damage = guarding ? 1 : 2;
         player.hp = std::max(0, player.hp - damage);
+        lastAttacker = current;
         note(name + " menyerang: pemain -" + std::to_string(damage) + " HP.");
         if (!player.alive()) {
             guarding = false;
@@ -262,6 +272,14 @@ std::vector<EnemyIntent> Game::enemyIntents() const {
                            before.player.hp - simulation.player.hp});
     }
     return intents;
+}
+
+std::vector<EnemyIntent> Game::previewAt(Position to) const {
+    if (phase != Phase::PlayerTurn) return {};
+    if (to == player.position || !canMove()) return enemyIntents();
+    Game simulation = *this;
+    if (!simulation.tryMove(to)) return {};
+    return simulation.enemyIntents();
 }
 
 bool Game::validInitialLayout() const {

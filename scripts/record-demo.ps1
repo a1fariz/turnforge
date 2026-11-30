@@ -25,6 +25,7 @@ if (-not (Test-Path -LiteralPath $ffmpeg)) {
 $runDirectory = Join-Path $projectRoot ('build/demo/' + [guid]::NewGuid().ToString('N'))
 [void][System.IO.Directory]::CreateDirectory($runDirectory)
 $app = Start-Process -FilePath $Executable -ArgumentList @('--demo-dir',('"' + $runDirectory + '"')) -WorkingDirectory ([System.IO.Path]::GetDirectoryName($Executable)) -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDirectory 'capture.stdout.log') -RedirectStandardError (Join-Path $runDirectory 'capture.stderr.log')
+$null = $app.Handle
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $nextReport = 30
 try {

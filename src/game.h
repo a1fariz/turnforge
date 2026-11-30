@@ -44,6 +44,7 @@ struct Game {
     bool guarding = false;
     Position moveOrigin{1, 6};
     int enemyIndex = 0;
+    int lastAttacker = -1;
     std::vector<std::string> log;
     std::string message;
 
@@ -67,6 +68,7 @@ struct Game {
     int activeEnemy() const;
     void stepEnemy();
     std::vector<EnemyIntent> enemyIntents() const;
+    std::vector<EnemyIntent> previewAt(Position to) const;
     bool validInitialLayout() const;
 
 private:

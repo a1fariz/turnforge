@@ -71,9 +71,9 @@ Movement dots show reachable tiles. The teal-cloaked knight is the player; E1 is
 
 ## Enemy preview — v0.5
 
-During an idle player turn, arrows labeled E1/E2 show the next enemy movement, outlined destinations show where they will stop, and an orange border on the player tile marks an incoming attack. The HUD lists each enemy action and the HP you would lose **if you end the turn now**, with a warning for a lethal result.
+During an idle player turn, arrows labeled E1/E2 show the next enemy movement, outlined destinations show where they will stop, and an orange border on the player tile marks an incoming attack. Hovering a reachable tile while movement is available previews enemy reactions from that destination (`JIKA KE ...`) before you commit the move. The HUD lists each enemy action and the HP you would lose **if you end the turn now** (or from the hovered tile), with a warning for a lethal result.
 
-The forecast uses a copy of the current match and the same enemy-turn code as live play. It updates after moving, killing an enemy, or guarding; it accounts for spawn order, changed occupancy, blocked enemies, solo pursuit, Guard, and cancellation after a lethal hit. HP loss is capped at remaining HP. It does not alter the match or commit an enemy action. The overlay hides during blocking action animations, enemy turns, title, and results. No extra key is needed.
+The forecast uses a copy of the current match and the same enemy-turn code as live play, cached until state or hover changes. It updates on hover and after moving, undoing a move, killing an enemy, or guarding; it accounts for spawn order, changed occupancy, blocked enemies, solo pursuit, Guard, and cancellation after a lethal hit. HP loss is capped at remaining HP. It does not alter the match or commit an enemy action. The overlay hides during blocking action animations, enemy turns, title, and results. No extra key is needed.
 
 ![Enemy preview before ending the turn](docs/screenshots/v0.5/11-enemy-preview.png)
 

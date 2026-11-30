@@ -188,7 +188,7 @@ Damage selalu mengenai target valid, tanpa critical hit atau angka acak. Bertaha
 ### 6.3 Giliran pemain
 
 1. Pemain mendapat giliran pertama. Jatah gerak dan serang direset pada awal gilirannya.
-2. Klik lantai reachable untuk bergerak sekali. Panjang jalur BFS harus maksimal tiga langkah.
+2. Klik lantai reachable untuk bergerak sekali. Panjang jalur BFS harus maksimal tiga langkah. Sebelum menyerang atau bertahan, pemain dapat menekan `Z` / tombol Batal Gerak untuk kembali ke petak asal dan memulihkan jatah gerak pada giliran yang sama.
 3. Gerak kurang dari tiga langkah tetap menghabiskan seluruh jatah gerak; tidak boleh bergerak kedua kali.
 4. Klik musuh hidup yang bersebelahan untuk menyerang sekali.
 5. Menyerang menutup kesempatan bergerak pada giliran itu. Urutan valid: gerak → serang, gerak → Bertahan, gerak saja, serang saja, Bertahan saja, atau lewat.
@@ -235,7 +235,7 @@ State minimum: `Title`, `PlayerTurn`, `EnemyTurn`, `Won`, `Lost`.
 
 ### 6.6 Preview aksi musuh
 
-Saat giliran pemain dan animasi sudah selesai, tampilkan prakiraan jika End Turn dilakukan pada state saat ini. Salin state lalu jalankan AI yang sama sesuai urutan spawn; jangan mengubah pertandingan asli. Panah E1/E2 mengikuti maksimal dua langkah yang benar-benar akan ditempuh, bingkai tujuan menandai petak akhir, dan bingkai petak pemain menandai target serangan.
+Saat giliran pemain dan animasi sudah selesai, tampilkan prakiraan jika End Turn dilakukan pada state saat ini, atau jika pemain menyorot petak reachable saat jatah gerak masih tersedia. Salin state lalu jalankan AI yang sama sesuai urutan spawn; jangan mengubah pertandingan asli. Panah E1/E2 mengikuti maksimal dua langkah yang benar-benar akan ditempuh, bingkai tujuan menandai petak akhir, dan bingkai petak target (posisi saat ini atau petak hover) menandai target serangan.
 
 HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengurangan Bertahan dan clamp ke HP tersisa. Musuh mati dilewati; musuh tanpa jalur menunggu; jika hit pertama mematikan, aksi musuh berikutnya tidak ditampilkan sebagai aksi yang akan terjadi. Prakiraan dihitung ulang setelah gerak, serang/kill, dan Bertahan. Sembunyikan selama animasi, giliran musuh, Title, dan hasil. Perubahan aksi pemain dapat mengubah prakiraan; ini bukan reservasi aksi musuh.
 
@@ -444,7 +444,7 @@ Arena di kiri dan status di kanan, ukuran jendela awal tetap 1280×720. Resize t
 | ADR-04 | Map dan statistik berupa konstanta | Satu arena tetap | Belum ada parser, editor, atau konfigurasi eksternal |
 | ADR-05 | Data dalam memori, tanpa server | Pertandingan offline tanpa progres persisten | Menutup/kembali ke awal mengakhiri sesi |
 | ADR-06 | Struktur sederhana dan standard library | Scope belum memerlukan engine/framework tambahan | Tidak ada ECS, event bus, atau plugin system |
-| ADR-07 | Preview memakai salinan Game dan stepEnemy yang sama | Prakiraan mengikuti urutan/occupancy/damage AI asli | Dihitung sekali tiap frame pemain idle; dua musuh pada grid 8×8; tidak perlu cache atau planner kedua |
+| ADR-07 | Preview memakai salinan Game dan stepEnemy yang sama | Prakiraan mengikuti urutan/occupancy/damage AI asli | Dihitung ulang hanya saat state atau petak hover berubah; dua musuh pada grid 8×8; tidak perlu planner kedua |
 
 ### 10.2 Tech stack
 

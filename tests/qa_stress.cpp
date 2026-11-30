@@ -15,7 +15,8 @@ void require(bool condition, const char* message) {
 bool sameState(const Game& a, const Game& b) {
     if (a.walls != b.walls || a.phase != b.phase || a.round != b.round || a.moved != b.moved ||
         a.attacked != b.attacked || a.guarding != b.guarding || a.moveOrigin != b.moveOrigin ||
-        a.enemyIndex != b.enemyIndex || a.player.position != b.player.position ||
+        a.enemyIndex != b.enemyIndex || a.lastAttacker != b.lastAttacker ||
+        a.player.position != b.player.position ||
         a.player.hp != b.player.hp || a.log != b.log || a.message != b.message)
         return false;
     for (std::size_t i = 0; i < a.enemies.size(); ++i)

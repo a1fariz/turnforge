@@ -2,6 +2,7 @@
 /dist/
 /.deps/
 /.tools/
+/.idea/
 *.zip
 
 # Local credentials and private keys

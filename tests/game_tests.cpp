@@ -469,14 +469,40 @@ void undoMoveRules() {
     game.start();
     expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo before moving");
     const auto initialIntents = game.enemyIntents();
+    const auto initialLog = game.log;
     expect(game.tryMove({4, 6}) && game.canUndoMove(), "Undo should be available after moving");
     expect(game.tryUndoMove(), "Undo move failed");
     expect(game.player.position == Position{1, 6} && !game.moved && game.canMove() && !game.canUndoMove(),
            "Undo should restore origin and movement");
+    expect(game.log == initialLog, "Undo should keep combat journal free of cancelled move churn");
     expect(!game.tryUndoMove(), "Cannot undo twice in a row");
     const auto restoredIntents = game.enemyIntents();
     expect(restoredIntents.size() == initialIntents.size() && restoredIntents[1].route == initialIntents[1].route,
            "Preview should match origin after undo");
+
+    const auto beforeHover = game;
+    const auto hoverIntents = game.previewAt({4, 6});
+    auto movedCopy = game;
+    expect(movedCopy.tryMove({4, 6}), "Hover preview comparison setup");
+    const auto actualAfterMove = movedCopy.enemyIntents();
+    expect(hoverIntents.size() == actualAfterMove.size() &&
+           hoverIntents[0].route == actualAfterMove[0].route &&
+           hoverIntents[1].route == actualAfterMove[1].route &&
+           hoverIntents[0].damage == actualAfterMove[0].damage &&
+           hoverIntents[1].damage == actualAfterMove[1].damage,
+           "previewAt must match enemyIntents after moving to that tile");
+    expect(game.player.position == beforeHover.player.position && !game.moved && game.log == beforeHover.log,
+           "previewAt must be read-only");
+    expect(game.previewAt({2, 2}).empty() && game.previewAt({7, 0}).empty(),
+           "previewAt must reject walls and out-of-range tiles");
+    expect(game.previewAt(game.player.position).size() == initialIntents.size(),
+           "previewAt on current tile should match current intents");
+
+    auto attackerCheck = emptyArena();
+    attackerCheck.enemies[1] = {{1, 5}, 6};
+    attackerCheck.endTurn();
+    attackerCheck.stepEnemy();
+    expect(attackerCheck.lastAttacker == 1, "stepEnemy must record the actual attacker index");
 
     auto attackLock = emptyArena();
     attackLock.enemies[0] = {{3, 6}, 6};

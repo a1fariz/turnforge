@@ -75,7 +75,6 @@ void Characters::reset(const Game& game) {
     initialized = true;
     lastPhase = game.phase;
     lastRound = game.round;
-    lastActive = game.activeEnemy();
 }
 
 void Characters::update(const Game& game, float dt) {
@@ -124,13 +123,12 @@ void Characters::update(const Game& game, float dt) {
             a.hit = 0.32f;
             if (!current.alive()) a.death = 0.38f;
             if (i > 0) startAttack(0, i);
-            else if (lastActive >= 0) startAttack(lastActive + 1, 0);
+            else if (game.lastAttacker >= 0) startAttack(game.lastAttacker + 1, 0);
         }
         a.hp = current.hp;
     }
     lastPhase = game.phase;
     lastRound = game.round;
-    lastActive = game.activeEnemy();
 }
 
 bool Characters::busy() const {
@@ -184,7 +182,7 @@ bool Characters::selfCheck() const {
     probe.reset(game);
     if (!game.tryGuard()) return false;
     game.endTurn(); game.stepEnemy(); probe.update(game, 0.016f);
-    if (probe.actors[0].damage != 1 || game.guarding) return false;
+    if (probe.actors[0].damage != 1 || probe.actors[1].attack <= 0 || game.guarding) return false;
     game.start(); probe.update(game, 0.016f);
     game.tryMove({2, 6}); probe.update(game, 0.016f);
     game.toTitle(); probe.update(game, 0.016f);

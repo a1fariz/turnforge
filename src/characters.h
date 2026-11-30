@@ -37,7 +37,6 @@ private:
     bool initialized = false;
     turnforge::Phase lastPhase = turnforge::Phase::Title;
     int lastRound = 1;
-    int lastActive = -1;
     float time = 0;
 
     void reset(const turnforge::Game& game);

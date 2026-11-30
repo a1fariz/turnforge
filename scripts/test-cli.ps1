@@ -15,6 +15,7 @@ function Test-Invocation {
     $stdout = Join-Path $runDirectory ($Name + '.stdout.log')
     $stderr = Join-Path $runDirectory ($Name + '.stderr.log')
     $app = Start-Process -FilePath $Binary -ArgumentList $Arguments -WorkingDirectory $runDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $null = $app.Handle
     try {
         if (-not $app.WaitForExit(60000)) { throw "Timed out: $Name" }
         if ($app.ExitCode -ne $ExpectedExit) { throw "$Name returned $($app.ExitCode), expected $ExpectedExit" }

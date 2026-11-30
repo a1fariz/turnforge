@@ -13,6 +13,7 @@ $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
 $arguments = @('--smoke-test','--capture-dir',('"' + $OutputDirectory + '"'))
 if ($BenchmarkSeconds -gt 0) { $arguments += @('--benchmark-seconds',[string]$BenchmarkSeconds) }
 $app = Start-Process -FilePath $Executable -ArgumentList $arguments -WorkingDirectory ([System.IO.Path]::GetDirectoryName($Executable)) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $OutputDirectory 'stdout.log') -RedirectStandardError (Join-Path $OutputDirectory 'stderr.log')
+$null = $app.Handle
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
 $samples = @()
 $nextReport = 30

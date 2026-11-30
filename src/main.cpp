@@ -84,10 +84,12 @@ Vector2 tileCenter(Position p, Rectangle bounds) {
     return {bounds.x + (p.x + 0.5f) * tile, bounds.y + (p.y + 0.5f) * tile};
 }
 void board(const Game& g, const Characters& characters, Rectangle bounds, bool interactive,
-           const std::vector<EnemyIntent>& intents = {}) {
+           const std::vector<EnemyIntent>& intents = {},
+           const std::array<int, 64>& range = {},
+           Position hover = {-1, -1},
+           Position previewPos = {-1, -1},
+           const std::vector<Position>& hoverRoute = {}) {
     const float tile = bounds.width / 8;
-    const auto range = g.movementDistances();
-    const auto hover = interactive ? tileAt(GetMousePosition()) : Position{-1, -1};
     DrawRectangleRec({bounds.x - 8, bounds.y - 8, bounds.width + 16, bounds.height + 16}, Panel);
     for (int y = 0; y < 8; ++y) {
         for (int x = 0; x < 8; ++x) {
@@ -108,11 +110,10 @@ void board(const Game& g, const Characters& characters, Rectangle bounds, bool i
                 DrawRectangleLinesEx(r, 2, Gold);
         }
     }
-    if (interactive && turnforge::inBounds(hover) && g.canMove()) {
-        const auto route = g.path(g.player.position, hover);
-        if (route.size() > 1 && route.size() <= 4)
-            for (std::size_t i = 1; i < route.size(); ++i)
-                DrawLineEx(tileCenter(route[i - 1], bounds), tileCenter(route[i], bounds), 2, Fade(Teal, 0.65f));
+    if (interactive && hoverRoute.size() > 1 && hoverRoute.size() <= 4) {
+        for (std::size_t i = 1; i < hoverRoute.size(); ++i)
+            DrawLineEx(tileCenter(hoverRoute[i - 1], bounds), tileCenter(hoverRoute[i], bounds), 2, Fade(Teal, 0.65f));
+        if (previewPos == hover) DrawCircleV(tileCenter(hover, bounds), 7, Fade(Teal, 0.45f));
     }
     for (const auto& intent : intents) {
         const Color color = intent.enemy == 0 ? Orange : Gold;
@@ -132,8 +133,9 @@ void board(const Game& g, const Characters& characters, Rectangle bounds, bool i
             text("E" + std::to_string(intent.enemy + 1), static_cast<int>(marker.x + 3), static_cast<int>(marker.y + 3), 12, color);
         }
     }
+    const Position targetTile = turnforge::inBounds(previewPos) ? previewPos : g.player.position;
     if (std::any_of(intents.begin(), intents.end(), [](const EnemyIntent& intent) { return intent.damage > 0; })) {
-        DrawRectangleLinesEx({bounds.x + g.player.position.x * tile + 2, bounds.y + g.player.position.y * tile + 2,
+        DrawRectangleLinesEx({bounds.x + targetTile.x * tile + 2, bounds.y + targetTile.y * tile + 2,
                               tile - 4, tile - 4}, 3, Orange);
     }
     characters.draw(g, bounds, interactive);
@@ -162,7 +164,7 @@ void title(const Game& g, const Characters& characters) {
     board(g, characters, {744, 164, 416, 416}, false);
     text("Goblin mengejar. Bandit mencari sisi lain.", 744, 612, 16, Muted);
 }
-void hud(const Game& g, const Characters& characters, const std::vector<EnemyIntent>& intents) {
+void hud(const Game& g, const Characters& characters, const std::vector<EnemyIntent>& intents, Position previewPos = {-1, -1}) {
     card({700, 112, 528, 568});
     const bool ours = g.phase == Phase::PlayerTurn;
     text(ours ? "GILIRANMU" : g.phase == Phase::EnemyTurn ? "GILIRAN MUSUH" : "PERTANDINGAN SELESAI", 728, 138, 28, ours ? Teal : Orange);
@@ -202,7 +204,10 @@ void hud(const Game& g, const Characters& characters, const std::vector<EnemyInt
     button("AKHIRI [SPACE]", EndButton, ours && !characters.busy());
     int damage = 0;
     for (const auto& intent : intents) damage += intent.damage;
-    text(intents.empty() ? "PRAKIRAAN TERSEDIA SAAT GILIRANMU" : "AKHIRI SEKARANG: -" + std::to_string(damage) +
+    const std::string forecastLabel = turnforge::inBounds(previewPos) && previewPos != g.player.position
+        ? "JIKA KE " + std::string(1, static_cast<char>('A' + previewPos.x)) + std::to_string(previewPos.y + 1)
+        : "AKHIRI SEKARANG";
+    text(intents.empty() ? "PRAKIRAAN TERSEDIA SAAT GILIRANMU" : forecastLabel + ": -" + std::to_string(damage) +
          " HP" + (damage >= g.player.hp ? " / TUMBANG" : ""), 728, 439, 13, damage > 0 ? Orange : Muted);
     text("CATATAN ARENA", 728, 459, 14, Muted);
     for (std::size_t i = 0; i < g.log.size(); ++i) {
@@ -228,13 +233,64 @@ void draw(const Game& g, const Characters& characters) {
     text("TURNFORGE", 68, 28, 32);
     text("ARENA 01  /  LATIHAN TAKTIK", 72, 75, 14, Muted);
     text("RONDE " + std::to_string(g.round), 1056, 34, 20, Teal);
-    const auto intents = characters.busy() ? std::vector<EnemyIntent>{} : g.enemyIntents();
-    board(g, characters, Board, true, intents);
-    hud(g, characters, intents);
+    struct DrawCache {
+        bool ready = false;
+        Phase phase = Phase::Title;
+        int round = 0;
+        bool moved = false;
+        bool attacked = false;
+        bool guarding = false;
+        bool busy = false;
+        Position player{};
+        std::array<turnforge::Unit, 2> enemies{};
+        std::array<bool, 64> walls{};
+        Position hover{-1, -1};
+        Position previewPos{-1, -1};
+        std::array<int, 64> range{};
+        std::vector<Position> hoverRoute;
+        std::vector<EnemyIntent> intents;
+    };
+    static DrawCache cache;
+    const bool busy = characters.busy();
+    const Position hover = !busy && g.phase == Phase::PlayerTurn ? tileAt(GetMousePosition()) : Position{-1, -1};
+    const bool same = cache.ready && cache.phase == g.phase && cache.round == g.round &&
+        cache.moved == g.moved && cache.attacked == g.attacked && cache.guarding == g.guarding &&
+        cache.busy == busy && cache.player == g.player.position &&
+        cache.enemies[0].position == g.enemies[0].position && cache.enemies[0].hp == g.enemies[0].hp &&
+        cache.enemies[1].position == g.enemies[1].position && cache.enemies[1].hp == g.enemies[1].hp &&
+        cache.walls == g.walls && cache.hover == hover;
+    if (!same) {
+        cache.ready = true;
+        cache.phase = g.phase;
+        cache.round = g.round;
+        cache.moved = g.moved;
+        cache.attacked = g.attacked;
+        cache.guarding = g.guarding;
+        cache.busy = busy;
+        cache.player = g.player.position;
+        cache.enemies = g.enemies;
+        cache.walls = g.walls;
+        cache.hover = hover;
+        cache.range = g.movementDistances();
+        cache.previewPos = {-1, -1};
+        cache.hoverRoute.clear();
+        if (busy) {
+            cache.intents.clear();
+        } else if (turnforge::inBounds(hover) && g.canMove() &&
+                   cache.range[hover.y * 8 + hover.x] > 0 && cache.range[hover.y * 8 + hover.x] <= 3) {
+            cache.previewPos = hover;
+            cache.hoverRoute = g.path(g.player.position, hover);
+            cache.intents = g.previewAt(hover);
+        } else {
+            cache.intents = g.enemyIntents();
+        }
+    }
+    board(g, characters, Board, true, cache.intents, cache.range, hover, cache.previewPos, cache.hoverRoute);
+    hud(g, characters, cache.intents, cache.previewPos);
     text("PANAH E1/E2: TUJUAN / BINGKAI PEMAIN: SERANG", 72, 655, 12, Muted);
     text("KLIK: GERAK / SERANG   [Z] BATAL GERAK", 72, 681, 12, Muted);
     text("[ESC] MENU", 466, 681, 12, Muted);
-    if ((g.phase == Phase::Won || g.phase == Phase::Lost) && !characters.busy()) result(g);
+    if ((g.phase == Phase::Won || g.phase == Phase::Lost) && !busy) result(g);
 }
 void input(Game& g, float& enemyTimer, const Characters& characters) {
     if (IsKeyPressed(KEY_ESCAPE)) { g.toTitle(); enemyTimer = 0; return; }
