@@ -54,8 +54,12 @@ Write-Output 'Encoding 66-second demo...'
 if ($LASTEXITCODE -ne 0) { throw 'Demo encoding failed.' }
 $decodeLog = Join-Path $runDirectory 'decode.log'
 $progressFile = Join-Path $runDirectory 'decode-progress.txt'
+$prevErrorAction = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 & $ffmpeg -hide_banner -nostats -i $OutputFile -map 0:v:0 -f null - -progress $progressFile 2> $decodeLog
-if ($LASTEXITCODE -ne 0) { throw 'Encoded demo failed full decode verification.' }
+$decodeExit = $LASTEXITCODE
+$ErrorActionPreference = $prevErrorAction
+if ($decodeExit -ne 0) { throw 'Encoded demo failed full decode verification.' }
 $decodedFrames = @((Get-Content -LiteralPath $progressFile) | Where-Object { $_ -match '^frame=' })[-1]
 if ($decodedFrames -ne 'frame=1980') { throw 'Decoded video frame count differs from capture.' }
 $metadata = Get-Content -LiteralPath $decodeLog -Raw

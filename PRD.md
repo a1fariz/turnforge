@@ -277,6 +277,7 @@ HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengur
 **Kriteria penerimaan:**
 
 - [ ] Gerak ke lantai kosong melalui jalur hingga tiga langkah berhasil sekali per giliran.
+- [ ] Sebelum menyerang atau bertahan pada giliran yang sama, `Z` / Batal Gerak mengembalikan pemain ke petak asal dan memulihkan jatah gerak tanpa menambah churn ke catatan arena.
 - [ ] Jalur memutari tembok dan tidak melewati unit hidup atau batas map.
 - [ ] Gerak kedua, jarak berlebih, tujuan terputus, petak terisi, atau input di luar arena ditolak tanpa mengubah posisi/jatah.
 - [ ] Klik petak sendiri tidak menghabiskan jatah gerak.
@@ -360,7 +361,7 @@ HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengur
 
 - [ ] Tujuan dan HP yang hilang sesuai giliran musuh aktual, termasuk occupancy setelah musuh pertama bergerak, flank, menunggu, solo, serta pembatalan setelah lethal hit.
 - [ ] Preview tidak mengubah HP, posisi, map, jatah aksi, phase, ronde, urutan musuh, message, atau log pertandingan asli.
-- [ ] Gerak, kill, dan Bertahan memperbarui hasil; tidak ada state prakiraan yang tertinggal setelah restart atau Escape.
+- [ ] Gerak, batal gerak, kill, dan Bertahan memperbarui hasil; menyorot petak reachable saat jatah gerak tersedia menampilkan prakiraan `JIKA KE <petak>` tanpa mengubah state asli; tidak ada state prakiraan yang tertinggal setelah restart atau Escape.
 - [ ] Panah, bingkai tujuan/target, label E1/E2, teks aksi, total HP, dan peringatan tumbang terbaca; preview disembunyikan di luar giliran pemain atau selama animasi.
 
 ### 7.2 Fitur Should / Could
@@ -559,14 +560,15 @@ ID AC dari PRD v1.0 dipertahankan agar aturan lama tetap terlacak.
 | AC-16 | FR-03, FR-07 | Dua hit, pergantian giliran, atau tidak terkena hit | Masing-masing hit 1; perlindungan habis pada giliran baru; damage berikutnya 2 |
 | AC-17 | FR-06, FR-07 | State invalid, lethal hit, restart, Escape | Aktivasi ditolak di luar giliran pemain; kematian tetap terjadi; status dibersihkan |
 | AC-18 | FR-08 | Preview dibandingkan giliran aktual | Route/tujuan, urutan, dan HP loss identik; menunggu, dead skip, serta lethal cancellation benar |
-| AC-19 | FR-08 | Preview diulang setelah gerak/kill/Bertahan | State asli tetap; hasil deterministik dan diperbarui tanpa cache lama |
+| AC-19 | FR-08 | Preview diulang setelah gerak/batal gerak/kill/Bertahan atau saat hover petak reachable | State asli tetap; hasil deterministik dan diperbarui tanpa cache lama |
 | AC-20 | FR-05, FR-08 | Preview pada giliran idle, animasi, musuh, dan hasil | Overlay serta HUD tampil hanya pada giliran pemain yang siap; label/legenda terbaca |
+| AC-21 | FR-02 | Batal gerak (`Z` / tombol) sebelum dan sesudah serang/Bertahan | Sebelum serang/Bertahan mengembalikan petak asal & jatah gerak; sesudah serang/Bertahan atau pada giliran musuh ditolak |
 
 Pemeriksaan tambahan: legalitas map/spawn, klik petak sendiri, serangan dua kali, input saat giliran musuh, tie-break AI, klik empat tepi arena/panel/luar arena, indikator sesuai validasi, Escape, tutup jendela, serta seluruh acceptance criteria FR-01–FR-08.
 
 ### 12.3 Definition of Done
 
-- [ ] Seluruh fitur Must dan AC-01–AC-20 lulus pemeriksaan yang sesuai.
+- [ ] Seluruh fitur Must dan AC-01–AC-21 lulus pemeriksaan yang sesuai.
 - [ ] Alur menang dan kalah terbukti dapat dimainkan pada map awal.
 - [ ] Tes logika berjalan tanpa window; konfigurasi tes tidak menonaktifkan pemeriksaan.
 - [ ] Kontrol, feedback, hasil, dan restart terverifikasi manual.
