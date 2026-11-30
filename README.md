@@ -58,9 +58,9 @@ Download the ready-to-play [Windows ZIP](https://github.com/a1fariz/turnforge/re
 | Input | Action |
 |---|---|
 | Enter / Start | Start a new match |
-| Left click a reachable tile | Move up to three orthogonal steps, once per turn |
+| Left click or WASD / Arrows + Enter on a reachable tile | Move up to three orthogonal steps, once per turn (hover or cursor previews enemy reactions) |
 | Z / Undo Move | Revert the current turn's move before attacking or guarding |
-| Left click an adjacent enemy | Attack once; attacking also consumes the remaining move |
+| Left click or WASD / Arrows + Enter on an adjacent enemy | Attack once; attacking also consumes the remaining move |
 | G / Guard | Spend the attack and remaining move to reduce every enemy hit from 2 to 1 until the next player turn |
 | Space / End Turn | End the player turn, including when skipping all actions |
 | R / Play Again on the result screen | Restart |

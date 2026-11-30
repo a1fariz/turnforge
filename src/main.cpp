@@ -74,6 +74,11 @@ void button(const std::string& label, Rectangle r, bool enabled = true, int size
     DrawRectangleRounded(r, 0.12f, 8, fill);
     centered(label, r, size, enabled ? Background : Muted);
 }
+struct BoardCursor {
+    Position tile{-1, -1};
+    bool keyboard = false;
+    Vector2 lastMouse{-1, -1};
+};
 Position tileAt(Vector2 mouse) {
     if (mouse.x < Board.x || mouse.y < Board.y ||
         mouse.x >= Board.x + Board.width || mouse.y >= Board.y + Board.height) return {-1, -1};
@@ -228,7 +233,7 @@ void result(const Game& g) {
     button("MAIN LAGI  [R]", RestartButton);
     centered("[ESC] Kembali ke layar awal", {320, 500, 640, 28}, 16, Muted);
 }
-void draw(const Game& g, const Characters& characters) {
+void draw(const Game& g, const Characters& characters, BoardCursor& cursor) {
     ClearBackground(Background);
     if (g.phase == Phase::Title) { title(g, characters); return; }
     text("TURNFORGE", 68, 28, 32);
@@ -253,7 +258,13 @@ void draw(const Game& g, const Characters& characters) {
     };
     static DrawCache cache;
     const bool busy = characters.busy();
-    const Position hover = !busy && g.phase == Phase::PlayerTurn ? tileAt(GetMousePosition()) : Position{-1, -1};
+    const Vector2 mouse = GetMousePosition();
+    if (cursor.lastMouse.x >= 0 && (mouse.x != cursor.lastMouse.x || mouse.y != cursor.lastMouse.y))
+        cursor.keyboard = false;
+    cursor.lastMouse = mouse;
+    const Position hover = !busy && g.phase == Phase::PlayerTurn
+        ? (cursor.keyboard ? cursor.tile : tileAt(mouse))
+        : Position{-1, -1};
     const bool same = cache.ready && cache.phase == g.phase && cache.round == g.round &&
         cache.moved == g.moved && cache.attacked == g.attacked && cache.guarding == g.guarding &&
         cache.busy == busy && cache.player == g.player.position &&
@@ -289,27 +300,46 @@ void draw(const Game& g, const Characters& characters) {
     board(g, characters, Board, true, cache.intents, cache.range, hover, cache.previewPos, cache.hoverRoute);
     hud(g, characters, cache.intents, cache.previewPos);
     text("PANAH E1/E2: TUJUAN / BINGKAI PEMAIN: SERANG", 72, 655, 12, Muted);
-    text("KLIK: GERAK / SERANG   [Z] BATAL GERAK", 72, 681, 12, Muted);
-    text("[ESC] MENU", 466, 681, 12, Muted);
+    text("KLIK / WASD+ENTER: AKSI   [Z] BATAL   [ESC] MENU", 72, 681, 12, Muted);
     if ((g.phase == Phase::Won || g.phase == Phase::Lost) && !busy) result(g);
 }
-void input(Game& g, float& enemyTimer, const Characters& characters) {
-    if (IsKeyPressed(KEY_ESCAPE)) { g.toTitle(); enemyTimer = 0; return; }
+void input(Game& g, float& enemyTimer, const Characters& characters, BoardCursor& cursor) {
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        cursor.keyboard = false; cursor.tile = {-1, -1};
+        g.toTitle(); enemyTimer = 0; return;
+    }
+    if (g.phase != Phase::PlayerTurn) { cursor.keyboard = false; cursor.tile = {-1, -1}; }
     if (characters.busy()) return;
     const bool click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    const Vector2 mouse = GetMousePosition();
+    if (cursor.lastMouse.x >= 0 && (mouse.x != cursor.lastMouse.x || mouse.y != cursor.lastMouse.y))
+        cursor.keyboard = false;
+    cursor.lastMouse = mouse;
+    if (click) cursor.keyboard = false;
     if (g.phase == Phase::Title) {
         if (IsKeyPressed(KEY_ENTER) || (click && hovered(StartButton))) { g.start(); enemyTimer = 0; }
     } else if (g.phase == Phase::Won || g.phase == Phase::Lost) {
         if (IsKeyPressed(KEY_R) || (click && hovered(RestartButton))) { g.start(); enemyTimer = 0; }
     } else if (g.phase == Phase::PlayerTurn) {
+        const int dx = (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) - (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A));
+        const int dy = (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) - (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W));
         if (IsKeyPressed(KEY_SPACE) || (click && hovered(EndButton))) {
             g.endTurn(); enemyTimer = 0;
         } else if (IsKeyPressed(KEY_Z) || (click && g.canUndoMove() && hovered(UndoButton))) {
             g.tryUndoMove();
         } else if (IsKeyPressed(KEY_G) || (click && hovered(GuardButton))) {
             g.tryGuard();
+        } else if (dx != 0 || dy != 0) {
+            if (!turnforge::inBounds(cursor.tile)) cursor.tile = g.player.position;
+            cursor.tile = {std::clamp(cursor.tile.x + dx, 0, turnforge::GridSize - 1),
+                           std::clamp(cursor.tile.y + dy, 0, turnforge::GridSize - 1)};
+            cursor.keyboard = true;
+        } else if (IsKeyPressed(KEY_ENTER) && cursor.keyboard && turnforge::inBounds(cursor.tile)) {
+            const int enemy = g.enemyAt(cursor.tile);
+            if (enemy >= 0) g.tryAttack(enemy);
+            else g.tryMove(cursor.tile);
         } else if (click) {
-            const auto target = tileAt(GetMousePosition());
+            const auto target = tileAt(mouse);
             if (turnforge::inBounds(target)) {
                 const int enemy = g.enemyAt(target);
                 if (enemy >= 0) g.tryAttack(enemy);
@@ -349,6 +379,7 @@ bool demoDefeat(Game& g) {
 }
 bool inputSelfCheck(const Characters& characters) {
     Game game;
+    BoardCursor probeCursor;
     Characters probe = characters;
     probe.update(game, 0);
     float timer = 1;
@@ -357,7 +388,7 @@ bool inputSelfCheck(const Characters& characters) {
     constexpr unsigned int KeyUp = 1, KeyDown = 2, MouseUp = 5, MouseDown = 6, MousePosition = 7;
     auto key = [&](int code) {
         PlayAutomationEvent({0, KeyDown, {code, 0, 0, 0}});
-        input(game, timer, probe);
+        input(game, timer, probe, probeCursor);
         probe.update(game, 0);
         PlayAutomationEvent({0, KeyUp, {code, 0, 0, 0}});
         PollInputEvents();
@@ -365,7 +396,7 @@ bool inputSelfCheck(const Characters& characters) {
     auto click = [&](int x, int y) {
         PlayAutomationEvent({0, MousePosition, {x, y, 0, 0}});
         PlayAutomationEvent({0, MouseDown, {MOUSE_BUTTON_LEFT, 0, 0, 0}});
-        input(game, timer, probe);
+        input(game, timer, probe, probeCursor);
         probe.update(game, 0);
         PlayAutomationEvent({0, MouseUp, {MOUSE_BUTTON_LEFT, 0, 0, 0}});
         PollInputEvents();
@@ -403,6 +434,13 @@ bool inputSelfCheck(const Characters& characters) {
         tile({2, 6}); settle();
         key(KEY_Z); settle();
         check(game.player.position == Position{1, 6} && !game.moved && game.canMove(), "Z key undoes movement and restores move");
+        key(KEY_D); key(KEY_D);
+        check(probeCursor.keyboard && probeCursor.tile == Position{3, 6}, "WASD moves keyboard board cursor");
+        key(KEY_ENTER); settle();
+        check(game.player.position == Position{3, 6} && game.moved, "Enter moves player to keyboard cursor tile");
+        key(KEY_Z); settle();
+        key(KEY_LEFT); key(KEY_LEFT); key(KEY_DOWN); key(KEY_DOWN);
+        check(probeCursor.tile == Position{1, 7}, "arrow keys clamp keyboard cursor inside grid");
         tile({2, 6}); settle();
         click(840, 405);
         check(game.guarding && game.moved && game.attacked, "Start and Guard buttons allow move then guard");
@@ -426,6 +464,15 @@ bool inputSelfCheck(const Characters& characters) {
         for (int i = 0; i < 40; ++i) probe.update(game, 0.03f);
         key(KEY_G); click(1080, 405);
         check(!game.guarding && game.phase == Phase::EnemyTurn, "spent attack rejects Guard and End button advances turn");
+        check(prepareCombat(game), "keyboard attack fixture is reachable");
+        settle();
+        const int kbEnemy = game.canAttack(0) ? 0 : 1;
+        const int kbHp = game.enemies[kbEnemy].hp;
+        probeCursor.tile = game.enemies[kbEnemy].position;
+        probeCursor.keyboard = true;
+        key(KEY_ENTER); probe.update(game, 0);
+        check(game.enemies[kbEnemy].hp == kbHp - 3 && game.attacked && probe.busy(), "Enter on enemy cursor tile attacks once");
+        settle();
         for (bool won : {true, false}) {
             check(won ? demoVictory(game) : demoDefeat(game), won ? "winning match fixture" : "losing match fixture");
             settle();
@@ -517,6 +564,7 @@ int main(int argc, char** argv) {
     Game game;
     if (!game.validInitialLayout()) { characters.unload(); CloseWindow(); return 1; }
     characters.update(game, 0);
+    BoardCursor cursor;
     float enemyTimer = 0;
     double maxEnemyMs = 0;
     std::vector<double> frameTimes;
@@ -577,7 +625,7 @@ int main(int argc, char** argv) {
                 else click(game.enemies[target].position);
             }
             const int targetHp = target < 0 ? 0 : game.enemies[target].hp;
-            input(game, enemyTimer, characters);
+            input(game, enemyTimer, characters, cursor);
             if (frames == 90) valid = valid && game.phase == Phase::PlayerTurn;
             if (frames == 120) valid = valid && game.player.position == Position{1, 6} && !game.moved && !game.attacked;
             if (frames == 210) valid = valid && game.player.position == Position{4, 6} && game.moved;
@@ -659,7 +707,7 @@ int main(int argc, char** argv) {
                     game.endTurn(); enemyTimer = 0;
                 }
             }
-        } else input(game, enemyTimer, characters);
+        } else input(game, enemyTimer, characters, cursor);
         if (game.phase == Phase::EnemyTurn && !characters.busy()) {
             enemyTimer += frameDt;
             if (enemyTimer >= 0.30f) {
@@ -671,7 +719,7 @@ int main(int argc, char** argv) {
         } else if (game.phase != Phase::EnemyTurn) enemyTimer = 0;
         characters.update(game, frameDt);
         BeginDrawing();
-        draw(game, characters);
+        draw(game, characters, cursor);
         if (recordDemo) {
             DrawRectangle(0, 0, Width, 24, Background);
             text("SCRIPTED REPLAY / " + demoChapter(frames), 72, 5, 14, Muted);

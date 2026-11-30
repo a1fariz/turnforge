@@ -276,7 +276,7 @@ HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengur
 
 **Kriteria penerimaan:**
 
-- [ ] Gerak ke lantai kosong melalui jalur hingga tiga langkah berhasil sekali per giliran.
+- [ ] Gerak ke lantai kosong melalui jalur hingga tiga langkah berhasil sekali per giliran (klik atau kursor papan `WASD`/panah + `Enter`).
 - [ ] Sebelum menyerang atau bertahan pada giliran yang sama, `Z` / Batal Gerak mengembalikan pemain ke petak asal dan memulihkan jatah gerak tanpa menambah churn ke catatan arena.
 - [ ] Jalur memutari tembok dan tidak melewati unit hidup atau batas map.
 - [ ] Gerak kedua, jarak berlebih, tujuan terputus, petak terisi, atau input di luar arena ditolak tanpa mengubah posisi/jatah.
@@ -319,7 +319,7 @@ HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengur
 
 **Kriteria penerimaan:**
 
-- [ ] Petak reachable hanya ditandai saat jatah gerak tersedia; highlight sesuai validasi aksi sebenarnya.
+- [ ] Petak reachable hanya ditandai saat jatah gerak tersedia; highlight sesuai validasi aksi sebenarnya (termasuk kursor papan `WASD`/panah + `Enter`).
 - [ ] Musuh yang dapat diserang, unit aktif, dan petak hover dibedakan secara jelas.
 - [ ] Siluet kesatria, goblin (E1), bandit (E2), angka HP, ring, dan teks melengkapi warna.
 - [ ] Gerak mengikuti petak valid; serangan, hit flash, angka damage, dan death fade tidak mengubah aturan turn-based.
