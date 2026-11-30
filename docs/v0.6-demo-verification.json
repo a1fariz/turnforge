@@ -1,0 +1,17 @@
+﻿{
+    "passed":  true,
+    "frames":  1980,
+    "fps":  30,
+    "duration_seconds":  66,
+    "attacks":  4,
+    "guard_reduced_actual_hit":  true,
+    "won":  true,
+    "round":  6,
+    "player_hp":  3,
+    "video_codec":  "H.264 / yuv420p",
+    "width":  1280,
+    "height":  720,
+    "fully_decoded_frames":  1980,
+    "video_sha256":  "F0294C7DC3181DF9BDBD3815F866D6CC5839562112B0C929509A13B324ED9AA9",
+    "video_bytes":  1734250
+}

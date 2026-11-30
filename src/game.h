@@ -34,6 +34,7 @@ struct EnemyIntent {
 };
 
 struct Game {
+    int arena = 0;
     std::array<bool, GridSize * GridSize> walls{};
     Unit player{{1, 6}, PlayerMaxHp};
     std::array<Unit, 2> enemies{{{{6, 1}, EnemyMaxHp}, {{6, 5}, EnemyMaxHp}}};
@@ -50,6 +51,7 @@ struct Game {
     std::string message;
 
     Game();
+    void setArena(int index);
     void start();
     void toTitle();
     bool wallAt(Position p) const;
@@ -73,6 +75,7 @@ struct Game {
     bool validInitialLayout() const;
 
 private:
+    void reset();
     void note(const std::string& text);
     bool reject(const std::string& text);
     void finishEnemyTurn();

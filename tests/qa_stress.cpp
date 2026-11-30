@@ -13,7 +13,7 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 bool sameState(const Game& a, const Game& b) {
-    if (a.walls != b.walls || a.phase != b.phase || a.round != b.round || a.moved != b.moved ||
+    if (a.arena != b.arena || a.walls != b.walls || a.phase != b.phase || a.round != b.round || a.moved != b.moved ||
         a.attacked != b.attacked || a.guarding != b.guarding || a.moveOrigin != b.moveOrigin ||
         a.enemyIndex != b.enemyIndex || a.lastAttacker != b.lastAttacker ||
         a.pendingMoveLog != b.pendingMoveLog ||
@@ -84,8 +84,9 @@ int main() {
     try {
         for (int match = 0; match < 500; ++match) {
             Game game;
+            game.setArena(match % 2);
             game.start();
-            if (match % 2) {
+            if (match % 3 == 1) {
                 for (int i = 0; i < 64; ++i)
                     game.walls[i] = random() % 5 == 0 && !game.occupied({i % 8, i / 8});
             }

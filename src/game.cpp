@@ -46,19 +46,47 @@ bool operator!=(Position a, Position b) { return !(a == b); }
 bool inBounds(Position p) { return p.x >= 0 && p.x < GridSize && p.y >= 0 && p.y < GridSize; }
 int distance(Position a, Position b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }
 
-Game::Game() {
-    for (Position p : {Position{2, 2}, Position{3, 2}, Position{3, 3}, Position{3, 4}})
-        walls[index(p)] = true;
+Game::Game() { reset(); }
+
+void Game::reset() {
+    walls.fill(false);
+    phase = Phase::Title;
+    round = 1;
+    moved = false;
+    attacked = false;
+    guarding = false;
+    enemyIndex = 0;
+    lastAttacker = -1;
+    pendingMoveLog.clear();
+    log.clear();
+    if (arena == 1) {
+        for (Position p : {Position{3, 0}, Position{3, 1}, Position{3, 3}, Position{3, 4}, Position{3, 6}, Position{3, 7}})
+            walls[index(p)] = true;
+        player = {{1, 4}, PlayerMaxHp};
+        enemies = {{{{6, 2}, EnemyMaxHp}, {{6, 5}, EnemyMaxHp}}};
+    } else {
+        arena = 0;
+        for (Position p : {Position{2, 2}, Position{3, 2}, Position{3, 3}, Position{3, 4}})
+            walls[index(p)] = true;
+        player = {{1, 6}, PlayerMaxHp};
+        enemies = {{{{6, 1}, EnemyMaxHp}, {{6, 5}, EnemyMaxHp}}};
+    }
+    moveOrigin = player.position;
     message = "Siap menentukan langkah pertama?";
 }
 
+void Game::setArena(int index) {
+    arena = index == 1 ? 1 : 0;
+    reset();
+}
+
 void Game::start() {
-    *this = Game{};
+    reset();
     phase = Phase::PlayerTurn;
     note("Pertandingan dimulai. Giliranmu.");
 }
 
-void Game::toTitle() { *this = Game{}; }
+void Game::toTitle() { reset(); }
 
 bool Game::wallAt(Position p) const { return !inBounds(p) || walls[index(p)]; }
 bool Game::occupied(Position p) const {

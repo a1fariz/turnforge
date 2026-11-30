@@ -83,7 +83,9 @@ void Characters::update(const Game& game, float dt) {
     bool newSession = !initialized || game.round < lastRound ||
         (game.phase == Phase::Title && lastPhase != Phase::Title) ||
         (lastPhase == Phase::Title && game.phase == Phase::PlayerTurn);
-    for (int i = 0; i < 3; ++i) newSession = newSession || unit(game, i).hp > actors[i].hp;
+    for (int i = 0; i < 3; ++i)
+        newSession = newSession || unit(game, i).hp > actors[i].hp ||
+            (game.phase == Phase::Title && unit(game, i).position != actors[i].target);
     if (newSession) reset(game);
 
     auto startAttack = [&](int attacker, int defender) {

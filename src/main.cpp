@@ -26,6 +26,8 @@ constexpr int DemoFps = 30;
 constexpr int DemoFrames = DemoFps * 66;
 constexpr Rectangle Board{72, 128, 512, 512};
 constexpr Rectangle StartButton{72, 558, 370, 62};
+constexpr Rectangle Arena1Button{744, 108, 202, 42};
+constexpr Rectangle Arena2Button{958, 108, 202, 42};
 constexpr Rectangle UndoButton{728, 294, 224, 45};
 constexpr Rectangle GuardButton{728, 378, 224, 54};
 constexpr Rectangle EndButton{976, 378, 224, 54};
@@ -167,8 +169,18 @@ void title(const Game& g, const Characters& characters) {
     }
     button("MULAI PERTANDINGAN  [ENTER]", StartButton);
     text("Single player  /  Offline  /  Pertarungan taktis", 72, 642, 16, Muted);
+    auto arenaTab = [&](const std::string& label, Rectangle r, bool active) {
+        if (active) button(label, r, true, 16);
+        else {
+            card(r, hovered(r) ? Color{35, 51, 68, 255} : Panel);
+            centered(label, r, 16, Text);
+        }
+    };
+    arenaTab("[1] ARENA 01", Arena1Button, g.arena == 0);
+    arenaTab("[2] ARENA 02", Arena2Button, g.arena == 1);
     board(g, characters, {744, 164, 416, 416}, false);
-    text("Goblin mengejar. Bandit mencari sisi lain.", 744, 612, 16, Muted);
+    text(g.arena == 0 ? "Arena 01: Latihan Taktik  /  Goblin & Bandit"
+                      : "Arena 02: Jembatan Sempit  /  Dua jalur sempit", 744, 612, 16, Muted);
 }
 void hud(const Game& g, const Characters& characters, const std::vector<EnemyIntent>& intents, Position previewPos = {-1, -1}) {
     card({700, 112, 528, 568});
@@ -237,7 +249,7 @@ void draw(const Game& g, const Characters& characters, BoardCursor& cursor) {
     ClearBackground(Background);
     if (g.phase == Phase::Title) { title(g, characters); return; }
     text("TURNFORGE", 68, 28, 32);
-    text("ARENA 01  /  LATIHAN TAKTIK", 72, 75, 14, Muted);
+    text(g.arena == 0 ? "ARENA 01  /  LATIHAN TAKTIK" : "ARENA 02  /  JEMBATAN SEMPIT", 72, 75, 14, Muted);
     text("RONDE " + std::to_string(g.round), 1056, 34, 20, Teal);
     struct DrawCache {
         bool ready = false;
@@ -317,7 +329,9 @@ void input(Game& g, float& enemyTimer, const Characters& characters, BoardCursor
     cursor.lastMouse = mouse;
     if (click) cursor.keyboard = false;
     if (g.phase == Phase::Title) {
-        if (IsKeyPressed(KEY_ENTER) || (click && hovered(StartButton))) { g.start(); enemyTimer = 0; }
+        if (IsKeyPressed(KEY_ONE) || (click && hovered(Arena1Button))) g.setArena(0);
+        else if (IsKeyPressed(KEY_TWO) || (click && hovered(Arena2Button))) g.setArena(1);
+        else if (IsKeyPressed(KEY_ENTER) || (click && hovered(StartButton))) { g.start(); enemyTimer = 0; }
     } else if (g.phase == Phase::Won || g.phase == Phase::Lost) {
         if (IsKeyPressed(KEY_R) || (click && hovered(RestartButton))) { g.start(); enemyTimer = 0; }
     } else if (g.phase == Phase::PlayerTurn) {
@@ -412,6 +426,19 @@ bool inputSelfCheck(const Characters& characters) {
     try {
         key(KEY_G); key(KEY_SPACE); key(KEY_R); key(KEY_Z); tile({2, 6});
         check(game.phase == Phase::Title, "title rejects arena and gameplay keys");
+        key(KEY_TWO);
+        check(game.arena == 1 && game.validInitialLayout() && game.phase == Phase::Title, "2 key selects Arena 02 preset");
+        key(KEY_ENTER);
+        check(game.phase == Phase::PlayerTurn && game.arena == 1 && game.player.position == Position{1, 4},
+              "Enter starts selected Arena 02 preset");
+        key(KEY_ESCAPE);
+        check(game.phase == Phase::Title && game.arena == 1, "Escape preserves selected arena on title");
+        click(845, 129);
+        check(game.arena == 0 && game.validInitialLayout(), "Arena 01 button switches preset back");
+        click(1059, 129);
+        check(game.arena == 1, "Arena 02 button selects preset");
+        key(KEY_ONE);
+        check(game.arena == 0, "1 key selects Arena 01 preset");
         key(KEY_ENTER);
         check(game.phase == Phase::PlayerTurn && game.canMove() && timer == 0, "Enter starts a match");
         for (Vector2 p : {Vector2{71, 160}, {584, 160}, {104, 127}, {104, 640}, {700, 200}})
@@ -677,7 +704,18 @@ int main(int argc, char** argv) {
             if (frames == 183) {
                 valid = game.tryUndoMove() && valid;
             }
-            if (frames == 195) {
+            if (frames == 192) {
+                game.setArena(1);
+                valid = game.validInitialLayout() && valid;
+            }
+            if (frames == 193) {
+                game.start();
+                valid = game.arena == 1 && game.phase == Phase::PlayerTurn && valid;
+            }
+            if (frames == 196) {
+                game.setArena(0);
+            }
+            if (frames == 198) {
                 valid = prepareCombat(game) && valid;
                 guardHpBefore = game.player.hp;
             }
@@ -743,10 +781,11 @@ int main(int argc, char** argv) {
             if (frames == 170) capture("06-restart");
             if (frames == 172) capture("12-hover-preview");
             if (frames == 182) capture("13-undo-move");
+            if (frames == 194) capture("14-arena-02");
             if (frames == 238) capture("09-guard");
             if (frames == 225) capture("11-enemy-preview");
             if (frames == 262) capture("10-guard-hit");
-            const bool captureRecovery = frames == 4 || frames == 11 || frames == 19 || frames == 21 || frames == 59 || frames == 106 || frames == 151 || frames == 171 || frames == 173 || frames == 183 || frames == 226 || frames == 239 || frames == 263;
+            const bool captureRecovery = frames == 4 || frames == 11 || frames == 19 || frames == 21 || frames == 59 || frames == 106 || frames == 151 || frames == 171 || frames == 173 || frames == 183 || frames == 195 || frames == 226 || frames == 239 || frames == 263;
             if (frames > (benchmarkSeconds > 0 ? 360 : 5) && !captureRecovery)
                 frameTimes.push_back(GetFrameTime() * 1000.0);
         }

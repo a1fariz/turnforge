@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| **Versi** | 1.8 — publikasi portofolio |
-| **Tanggal** | 30 Oktober 2026 |
+| **Versi** | 1.9 — v0.6.0 |
+| **Tanggal** | 30 November 2026 |
 | **Pemilik produk** | Pengguna / pengembang project |
-| **Status** | MVP v0.5 dengan karakter 2D, AI berbeda, Bertahan, dan preview aksi musuh diimplementasikan; hasil dan batas verifikasi ada di [catatan pengujian](docs/preview-verification.md) |
+| **Status** | v0.6.0 (karakter 2D, AI berbeda, Bertahan, preview aksi & hover, batal gerak `Z`, kursor papan `WASD`/panah, dan preset Arena 02) diimplementasikan; hasil dan batas verifikasi ada di [catatan pengujian v0.6](docs/v0.6-verification.md) |
 | **Platform** | Windows desktop; target awal ThinkPad L13 Yoga Gen 1, RAM 16 GB, Intel integrated graphics |
 | **Bahasa antarmuka** | Indonesia |
 
@@ -158,7 +158,7 @@ Persona berikut merupakan profil kebutuhan hipotetis, bukan hasil riset pengguna
 - Tembok, posisi di luar map, dan unit hidup menghalangi gerakan.
 - Satu petak hanya dapat ditempati satu unit hidup. Unit mati segera berhenti menghalangi petak dan tidak dapat ditarget.
 
-Map awal, dari baris `y=0` sampai `y=7`:
+Map Arena 01 (`Latihan Taktik`), dari baris `y=0` sampai `y=7`:
 
 ```text
 ........
@@ -171,7 +171,22 @@ Map awal, dari baris `y=0` sampai `y=7`:
 ........
 ```
 
-`P`: pemain `(1, 6)`. `E`: musuh `(6, 1)` dan `(6, 5)`. `#`: tembok. `.`: lantai. Simbol spawn menjadi unit, sementara tile dasarnya adalah lantai.
+`P`: pemain `(1, 6)`. `E`: musuh `(6, 1)` dan `(6, 5)`. `#`: tembok. `.`: lantai.
+
+Map Arena 02 (`Jembatan Sempit`), dipilih dari layar `Title` via `[1]`/`[2]` atau tombol arena:
+
+```text
+...#....
+...#....
+......E.
+...#....
+.P.#....
+......E.
+...#....
+...#....
+```
+
+`P`: pemain `(1, 4)`. `E`: musuh `(6, 2)` dan `(6, 5)`. Simbol spawn menjadi unit, sementara tile dasarnya adalah lantai.
 
 ### 6.2 Statistik awal dan damage
 
@@ -264,7 +279,7 @@ HUD menampilkan aksi tiap musuh serta total HP yang akan hilang, termasuk pengur
 
 **Kriteria penerimaan:**
 
-- [ ] Tampil tepat satu pemain dan dua musuh pada posisi yang ditentukan.
+- [ ] Tampil tepat satu pemain dan dua musuh pada posisi yang ditentukan untuk preset Arena 01 atau Arena 02; preset tetap dipertahankan saat `Restart` atau kembali ke `Title`.
 - [ ] Spawn berada di lantai, dalam batas map, tidak overlap, dan musuh dapat mencapai area tetangga pemain pada konfigurasi awal.
 - [ ] Tembok dan unit hidup menghalangi gerak; unit mati tidak menghalangi.
 
@@ -442,7 +457,7 @@ Arena di kiri dan status di kanan, ukuran jendela awal tetap 1280×720. Resize t
 | ADR-01 | C++17 + raylib | Sesuai fokus C++ dan visual 2D sederhana | UI/input dirakit secukupnya |
 | ADR-02 | Logika terpisah dari rendering/input | Aturan dapat diuji tanpa window | Fungsi logika tidak bergantung pada state raylib |
 | ADR-03 | BFS untuk grid berbobot seragam | Map kecil, hasil shortest path memadai | A* belum dibutuhkan |
-| ADR-04 | Map dan statistik berupa konstanta | Satu arena tetap | Belum ada parser, editor, atau konfigurasi eksternal |
+| ADR-04 | Map dan statistik berupa konstanta | Dua preset arena tetap (`Arena 01` & `Arena 02`) | Belum ada parser, editor, atau konfigurasi eksternal |
 | ADR-05 | Data dalam memori, tanpa server | Pertandingan offline tanpa progres persisten | Menutup/kembali ke awal mengakhiri sesi |
 | ADR-06 | Struktur sederhana dan standard library | Scope belum memerlukan engine/framework tambahan | Tidak ada ECS, event bus, atau plugin system |
 | ADR-07 | Preview memakai salinan Game dan stepEnemy yang sama | Prakiraan mengikuti urutan/occupancy/damage AI asli | Dihitung ulang hanya saat state atau petak hover berubah; dua musuh pada grid 8×8; tidak perlu planner kedua |
@@ -568,12 +583,12 @@ Pemeriksaan tambahan: legalitas map/spawn, klik petak sendiri, serangan dua kali
 
 ### 12.3 Definition of Done
 
-- [ ] Seluruh fitur Must dan AC-01–AC-21 lulus pemeriksaan yang sesuai.
-- [ ] Alur menang dan kalah terbukti dapat dimainkan pada map awal.
-- [ ] Tes logika berjalan tanpa window; konfigurasi tes tidak menonaktifkan pemeriksaan.
-- [ ] Kontrol, feedback, hasil, dan restart terverifikasi manual.
-- [ ] Hasil benchmark aktual serta batasannya dicatat; kegagalan target ditindaklanjuti atau diungkapkan.
-- [ ] Paket Windows dan dokumentasi rilis diverifikasi sesuai Bagian 13.
+- [x] Seluruh fitur Must dan AC-01–AC-21 lulus pemeriksaan otomatis yang sesuai (CTest 26/26 skenario, stress 500 sesi, CLI/aset 20/20, render verifier 14 screenshot).
+- [x] Alur menang dan kalah terbukti dapat dimainkan pada Arena 01 & Arena 02 (otomatis).
+- [x] Tes logika berjalan tanpa window; konfigurasi tes tidak menonaktifkan pemeriksaan.
+- [ ] Kontrol, feedback, hasil, dan restart terverifikasi manual (playtest fisik).
+- [x] Hasil benchmark aktual 180s v0.6.0 (`16.688 ms` mean, `p95 16.672 ms`) serta batasnya dicatat di `docs/v0.6-verification.md`.
+- [ ] Paket Windows dan dokumentasi rilis diverifikasi sesuai Bagian 13 (menunggu playtest fisik).
 
 ---
 
@@ -593,7 +608,7 @@ Siapkan build yang dapat diulang; verifikasi aturan melalui tes dan playtest seb
 | Video 60–90 detik | Gerak, tembok, AI, combat, dan akhir pertandingan |
 | Catatan teknis | BFS atau turn management: masalah, pilihan solusi, edge case, dan bukti pengujian |
 
-Demo lokal v0.5.1 disiapkan sebagai replay otomatis 66 detik, 1280×720/30 FPS, dengan label metode perekaman yang terlihat. Rekaman memakai kontrol dan aturan game biasa, lalu diverifikasi hingga kemenangan; hasil dan batas cakupan ada di [catatan demo](docs/demo.md). Video lokal tersedia di `dist/Turnforge-Demo.mp4`, lalu dipublikasikan bersama ZIP Windows melalui [GitHub Release](https://github.com/a1fariz/turnforge/releases/tag/v0.5.1) dan [studi kasus portofolio](https://alfarizi.my.id/work/turnforge). Pembaruan CV tetap ditunda. Credential, private key dan konfigurasi provider dikecualikan dari source, riwayat yang dipublikasikan, browser bundle, serta paket rilis; panduannya ada di [SECURITY.md](SECURITY.md).
+Demo lokal disiapkan sebagai replay otomatis 66 detik, 1280×720/30 FPS, dengan label metode perekaman yang terlihat. Rekaman memakai kontrol dan aturan game biasa pada Arena 01, lalu diverifikasi hingga kemenangan; hasil dan batas cakupan ada di [catatan demo](docs/demo.md). Video lokal tersedia di `dist/Turnforge-Demo.mp4`, lalu dipublikasikan bersama ZIP Windows melalui [GitHub Release](https://github.com/a1fariz/turnforge/releases/tag/v0.6.0) dan [studi kasus portofolio](https://alfarizi.my.id/work/turnforge). Pembaruan CV tetap ditunda. Credential, private key dan konfigurasi provider dikecualikan dari source, riwayat yang dipublikasikan, browser bundle, serta paket rilis; panduannya ada di [SECURITY.md](SECURITY.md).
 
 ### Checklist kesiapan rilis
 

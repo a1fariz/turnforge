@@ -2,17 +2,17 @@
 
 A small, offline turn-based tactical game built with C++17 and raylib 5.5.
 
-**Current version:** v0.5.1 · **Verified platform:** Windows · **Genre:** 2D tactical strategy
+**Current version:** v0.6.0 · **Verified platform:** Windows · **Genre:** 2D tactical strategy
 
-Move across an 8x8 arena, choose between attacking and guarding, and defeat two enemies. The project focuses on BFS pathfinding, deterministic enemy AI, validated gameplay rules, and a playable Windows build.
+Move across an 8x8 arena (two selectable layouts), choose between attacking and guarding, preview enemy reactions before committing, and defeat two enemies. The project focuses on BFS pathfinding, deterministic enemy AI, validated gameplay rules, and a playable Windows build.
 
-![Turnforge gameplay](docs/screenshots/v0.5/02-gameplay.png)
+![Turnforge gameplay](docs/screenshots/v0.6/02-gameplay.png)
 
 [Demo](#local-gameplay-demo) · [Gameplay](#gameplay) · [Play and controls](#play) · [Build](#build-on-windows) · [Design](#design) · [Measured results](#measured-results) · [Tests](#automated-rendering-checks) · [Attribution](#scope-and-attribution)
 
 ## Local gameplay demo
 
-A 66-second scripted replay shows wall rejection, a BFS route, enemy intentions, Guard reducing an actual hit, combat, and victory in one complete match. The generated video is `dist/Turnforge-Demo.mp4` (1280×720, 30 FPS, H.264; silent). The demo is published with the [Windows release](https://github.com/a1fariz/turnforge/releases/tag/v0.5.1) and the [portfolio case study](https://alfarizi.my.id/work/turnforge).
+A 66-second scripted replay shows wall rejection, a BFS route, enemy intentions, Guard reducing an actual hit, combat, and victory in one complete match on Arena 01. The generated video is `dist/Turnforge-Demo.mp4` (1280×720, 30 FPS, H.264; silent). Published builds and demo notes are on [GitHub Releases](https://github.com/a1fariz/turnforge/releases/tag/v0.6.0) and the [portfolio case study](https://alfarizi.my.id/work/turnforge).
 
 [![Demo poster](docs/screenshots/demo-poster.png)](docs/demo.md)
 
@@ -22,11 +22,11 @@ A 66-second scripted replay shows wall rejection, a BFS route, enemy intentions,
 powershell -ExecutionPolicy Bypass -File scripts/record-demo.ps1
 ```
 
-The recorder renders offline at a fixed time step and labels the result `SCRIPTED REPLAY`. Video frame rate is separate from live rendering performance. v0.5.1 adds this recording workflow; the gameplay/performance baseline below is from v0.5.0.
+The recorder renders offline at a fixed time step and labels the result `SCRIPTED REPLAY`. Video frame rate is separate from live rendering performance. Current gameplay/performance evidence is in [v0.6 verification](docs/v0.6-verification.md).
 
 ## Gameplay
 
-Control a teal-cloaked knight against a goblin and a hooded bandit in one fixed arena. Use walls and movement range to choose an approach, focus attacks to remove an enemy, or spend your attack on Guard. Defeat both enemies to win; reaching zero HP ends the match immediately.
+Control a teal-cloaked knight against a goblin and a hooded bandit across two selectable 8×8 presets (`[1] ARENA 01` Latihan Taktik or `[2] ARENA 02` Jembatan Sempit). Use walls, bridge choke points, and movement range to choose an approach, focus attacks to remove an enemy, or spend your attack on Guard. Defeat both enemies to win; reaching zero HP ends the match immediately.
 
 | Rule | Player | Each enemy |
 |---|---|---|
@@ -53,10 +53,11 @@ Movement and combat use four directions. Walls and living units block paths. The
 
 Extract the complete Windows release package, then open `turnforge.exe`. Keep the bundled `assets` folder beside the executable. No compiler, account, or network connection is required to play.
 
-Download the ready-to-play [Windows ZIP](https://github.com/a1fariz/turnforge/releases/download/v0.5.1/Turnforge-Windows.zip), or build from source below. Release binaries are hosted as GitHub release assets and kept outside the source history.
+Download the ready-to-play [Windows ZIP](https://github.com/a1fariz/turnforge/releases/download/v0.6.0/Turnforge-Windows.zip), or build from source below. Release binaries are hosted as GitHub release assets and kept outside the source history.
 
 | Input | Action |
 |---|---|
+| 1 / 2 or Arena buttons (Title) | Switch between Arena 01 (Latihan Taktik) and Arena 02 (Jembatan Sempit) |
 | Enter / Start | Start a new match |
 | Left click or WASD / Arrows + Enter on a reachable tile | Move up to three orthogonal steps, once per turn (hover or cursor previews enemy reactions) |
 | Z / Undo Move | Revert the current turn's move before attacking or guarding |
@@ -140,33 +141,34 @@ ctest --test-dir build/core -C Release --output-on-failure
 - [Stress tests](tests/qa_stress.cpp): seeded sessions, an independent path-distance oracle, state invariants, and deterministic replay.
 - [PRD](PRD.md): Indonesian product requirements, scope, rules, and acceptance criteria.
 - [Technical note](docs/technical-note.md): pathfinding and turn-management decisions.
-- [v0.5 verification](docs/preview-verification.md): preview correctness, measured checks, and practical limits.
+- [v0.6 verification](docs/v0.6-verification.md): Undo Move, hover preview, keyboard cursor, Arena 02, and 180s benchmark.
+- [v0.5 verification](docs/preview-verification.md): baseline preview correctness and earlier checks.
 - [Previous full QA](docs/qa-report.md): the v0.4.1 baseline and fixed benchmark defects.
 
-The core suite contains 24 gameplay scenarios / 352 checks, including distinct roles, opposite-side positioning, detour limits, solo/blocked/adjacent/corner fallbacks, a complete focus-fire victory, and Guard action costs, expiry, damage, reset, and lethal-hit behavior. Preview cases compare actual AI turns with forecasts, check read-only state, and cover movement/kill/Guard updates, lethal cancellation, blocked/corner cases, and phase restrictions. The render verifier also checks the character atlas, animation behavior, and reduced-damage presentation. Current measurements and limits are recorded in [v0.5 verification](docs/preview-verification.md).
+The core suite contains 26 gameplay scenarios / 389 checks, including distinct roles, opposite-side positioning, detour limits, solo/blocked/adjacent/corner fallbacks, a complete focus-fire victory, Guard action costs/expiry/damage/reset/lethal-hit behavior, Undo Move rules, hover `previewAt()` consistency, and Arena 02 preset validation. Preview cases compare actual AI turns with forecasts, check read-only state, and cover movement/kill/Guard updates, lethal cancellation, blocked/corner cases, and phase restrictions. The render verifier also checks the character atlas, animation behavior, reduced-damage presentation, hover preview, undo move, keyboard cursor, and Arena 02. Current measurements and limits are recorded in [v0.6 verification](docs/v0.6-verification.md).
 
-CTest also runs a separate deterministic stress suite: 500 seeded sessions, 64,433 actions, and 1,126,045 checks. It compares paths with an independent distance oracle and checks occupancy, HP, rejected actions, and identical-state replay. Both suites passed in Release and in direct Debug builds with checked standard-library assertions. This is correctness coverage, not a player win-rate or balance study.
+CTest also runs a separate deterministic stress suite: 500 seeded sessions, 60,122 actions, and 1,127,143 checks across Arena 01, Arena 02, and randomized wall layouts. It compares paths with an independent distance oracle and checks occupancy, HP, rejected actions, and identical-state replay. This is correctness coverage, not a player win-rate or balance study.
 
-The map and starting stats are constants. A single BFS explores at most 64 tiles; movement costs are uniform, so A* and a separate engine framework are unnecessary. Occupancy is derived from living units rather than a duplicate mutable grid. Enemies act in stable spawn order and re-evaluate occupancy before each move.
+The arena presets and starting stats are constants. A single stack-allocated BFS explores at most 64 tiles; movement costs are uniform, so A* and a separate engine framework are unnecessary. Occupancy is derived from living units rather than a duplicate mutable grid. Enemies act in stable spawn order and re-evaluate occupancy before each move.
 
 ## Measured results
 
-The v0.5.0 Release build was checked on Windows with an Intel Core i5-10310U and Intel UHD Graphics at 1280x720. These are local observations from 30 October 2026.
+The v0.6.0 Release build was checked on Windows with an Intel Core i5-10310U and Intel UHD Graphics at 1280x720. These are local observations from 30 November 2026.
 
 | Check | Recorded result |
 |---|---|
-| Core rules | 24/24 scenarios; 352 checks passed |
-| Sustained hidden-window run | 180.013 seconds without a crash |
-| Mean frame time | 17.120 ms, approximately 58.4 FPS |
-| p95 frame time | 18.043 ms |
-| Maximum timed enemy decision | 0.7797 ms |
-| Peak process working set | 142.59 MB |
-| Render smoke check | Eleven screenshots, preview, Guard, victory/defeat, and ten restarts passed |
-| Windows package | Passed with PATH restricted to Windows system directories |
+| Core rules & Arena 02 | 26/26 scenarios; 389 checks passed |
+| Deterministic stress suite | 500 sessions; 60,122 actions; 1,127,143 checks passed |
+| Sustained hidden-window run | 180.009 seconds / 10,692 frames without a crash |
+| Mean frame time | 16.688 ms (~59.9 FPS cap pacing) |
+| p95 frame time | 16.672 ms |
+| Maximum timed enemy decision | 0.0480 ms |
+| Peak process working set | 140.87 MB |
+| Render smoke check | 14 screenshots, keyboard cursor, hover preview, undo, Arena 02, Guard, victory/defeat, and 10 restarts passed |
+| CLI & asset QA | 20/20 checks passed |
+| Windows package | Passed (`dist/Turnforge/turnforge.exe`) |
 
-Later v0.5.1 recording QA included a sequential 30-second comparison: the old and new builds recorded approximately 38.7 and 39.8 FPS in hidden windows under the current conditions. The lower results and test limits are documented in the [demo verification notes](docs/demo.md#verification); the table above retains the earlier three-minute baseline.
-
-The 60 FPS target was not fully reached in this run. Hidden-window results do not guarantee visible-window performance; physical mouse/keyboard playtesting and broader balance testing remain outstanding. See the [current verification report](docs/preview-verification.md) for methods, raw reports, and limits.
+Stack-allocated BFS and `DrawCache` brought mean frame time from `17.120 ms` (v0.5.0) to `16.688 ms` (`p95 16.672 ms`). Hidden-window results do not guarantee visible-window performance; physical mouse/keyboard playtesting and broader balance testing remain manual checks. See [v0.6 verification](docs/v0.6-verification.md) for raw reports and limits.
 
 ## Automated rendering checks
 
@@ -195,4 +197,4 @@ The [v0.5 report](docs/preview-verification.md) records current checks and remai
 
 ## Scope and attribution
 
-One fixed map, one player, two melee enemies, no saving or networking. There is no audio. Character artwork is a generated 2D atlas with lightweight code-driven animation, not a frame-by-frame animation set; [asset provenance and generation prompt](docs/art-assets.md) are included. Core code, UI, and artwork were created with AI assistance; the repository owner should study the implementation and describe their own contribution accurately when using it as a portfolio project. Third-party source and licensing are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Two selectable 8×8 presets (`Arena 01` and `Arena 02`), one player, two melee enemies, no saving or networking. There is no audio. Character artwork is a generated 2D atlas with lightweight code-driven animation, not a frame-by-frame animation set; [asset provenance and generation prompt](docs/art-assets.md) are included. Core code, UI, and artwork were created with AI assistance; the repository owner should study the implementation and describe their own contribution accurately when using it as a portfolio project. Third-party source and licensing are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

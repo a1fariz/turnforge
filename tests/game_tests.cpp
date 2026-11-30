@@ -523,6 +523,43 @@ void undoMoveRules() {
     expect(!game.canUndoMove() && !game.tryUndoMove() && game.player.position == Position{2, 6},
            "Cannot undo previous round movement");
 }
+
+void arenaPresets() {
+    Game game;
+    expect(game.arena == 0 && game.validInitialLayout(), "Default preset is Arena 01");
+    game.setArena(1);
+    expect(game.arena == 1 && game.phase == Phase::Title && game.validInitialLayout(),
+           "Arena 02 preset must have valid title layout");
+    expect(game.wallAt({3, 0}) && game.wallAt({3, 3}) && !game.wallAt({3, 2}) && !game.wallAt({3, 5}),
+           "Arena 02 must expose only the two bridge openings");
+    game.start();
+    expect(game.arena == 1 && game.phase == Phase::PlayerTurn && game.player.position == Position{1, 4},
+           "start() must preserve selected Arena 02 preset");
+    expect(!game.tryMove({3, 3}) && game.tryMove({3, 5}),
+           "Arena 02 walls block center while bottom bridge is reachable");
+    expect(game.previewAt({2, 4}).size() == 2 && game.tryUndoMove(),
+           "Arena 02 supports preview and undo");
+    game.toTitle();
+    expect(game.arena == 1 && game.phase == Phase::Title, "toTitle() preserves selected arena");
+
+    game.start();
+    expect(game.tryMove({2, 4}), "Arena 02 opening step");
+    for (int turn = 0; turn < 16 && game.phase == Phase::PlayerTurn; ++turn) {
+        int target = -1;
+        for (int i = 0; i < 2; ++i)
+            if (game.canAttack(i) && (target == -1 || game.enemies[i].hp < game.enemies[target].hp)) target = i;
+        if (target != -1) game.tryAttack(target);
+        else if (game.canGuard() && game.player.hp <= 4) game.tryGuard();
+        if (game.phase == Phase::Won) break;
+        game.endTurn();
+        resolveEnemies(game);
+    }
+    expect(game.phase == Phase::Won, "Arena 02 must be winnable with standard rules");
+
+    game.setArena(0);
+    expect(game.arena == 0 && game.player.position == Position{1, 6} && game.validInitialLayout(),
+           "Switching back to Arena 01 restores initial preset");
+}
 } // namespace
 
 int main() {
@@ -543,7 +580,8 @@ int main() {
         {"preview updates after movement and kills", previewUpdatesAfterActions},
         {"guard and lethal enemy preview", previewGuardAndLethal},
         {"preview phases blocked and corner", previewPhasesAndBlocked},
-        {"undo move rules and locks", undoMoveRules}};
+        {"undo move rules and locks", undoMoveRules},
+        {"arena presets and switching", arenaPresets}};
     int failures = 0;
     for (const auto& test : tests) {
         try { test.second(); std::cout << "PASS " << test.first << '\n'; }

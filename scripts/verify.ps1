@@ -44,7 +44,7 @@ foreach ($field in @('character_animation_checks','input_checks','window_close_c
 }
 if ($report.verified_restarts -lt 10) { throw 'Fewer than ten restarts were verified.' }
 Add-Type -AssemblyName System.Drawing
-foreach ($name in @('01-title','02-gameplay','03-enemy-turn','04-victory','05-defeat','06-restart','07-character-walk','08-character-attack','09-guard','10-guard-hit','11-enemy-preview','12-hover-preview','13-undo-move')) {
+foreach ($name in @('01-title','02-gameplay','03-enemy-turn','04-victory','05-defeat','06-restart','07-character-walk','08-character-attack','09-guard','10-guard-hit','11-enemy-preview','12-hover-preview','13-undo-move','14-arena-02')) {
     $screenshotPath = Join-Path $OutputDirectory ($name + '.png')
     if (-not (Test-Path -LiteralPath $screenshotPath)) { throw ('Screenshot missing: ' + $name) }
     $screenshot = [System.Drawing.Image]::FromFile($screenshotPath)
