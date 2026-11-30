@@ -7,6 +7,7 @@
 namespace turnforge {
 namespace {
 constexpr std::array<Position, 4> Directions{{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}};
+const char* enemyName(int i) { return i == 0 ? "Goblin" : "Bandit"; }
 int index(Position p) { return p.y * GridSize + p.x; }
 Position position(int i) { return {i % GridSize, i / GridSize}; }
 
@@ -122,7 +123,8 @@ bool Game::tryMove(Position to) {
     player.position = to;
     moved = true;
     lastAttacker = -1;
-    note("Pemain bergerak " + std::to_string(steps) + " langkah.");
+    pendingMoveLog = "Pemain bergerak " + std::to_string(steps) + " langkah.";
+    message = pendingMoveLog;
     return true;
 }
 
@@ -134,7 +136,7 @@ bool Game::tryUndoMove() {
     player.position = moveOrigin;
     moved = false;
     lastAttacker = -1;
-    if (!log.empty() && log.back().rfind("Pemain bergerak ", 0) == 0) log.pop_back();
+    pendingMoveLog.clear();
     message = "Gerak dibatalkan.";
     return true;
 }
@@ -143,13 +145,15 @@ bool Game::tryAttack(int enemy) {
     if (phase != Phase::PlayerTurn) return reject("Tunggu giliranmu untuk menyerang.");
     if (attacked) return reject("Serangan sudah terpakai.");
     if (!canAttack(enemy)) return reject("Serang musuh hidup tepat di sampingmu.");
+    if (!pendingMoveLog.empty()) { note(pendingMoveLog); pendingMoveLog.clear(); }
     auto& target = enemies[enemy];
     target.hp = std::max(0, target.hp - 3);
     attacked = true;
     moved = true;
     lastAttacker = -1;
-    note("Serang E" + std::to_string(enemy + 1) + ": -3 HP.");
-    if (!target.alive()) note("E" + std::to_string(enemy + 1) + " dikalahkan.");
+    const std::string name = enemyName(enemy);
+    note("Serang " + name + ": -3 HP.");
+    if (!target.alive()) note(name + " dikalahkan.");
     if (std::none_of(enemies.begin(), enemies.end(), [](const Unit& u) { return u.alive(); })) {
         phase = Phase::Won;
         note("Arena dikuasai. Kamu menang!");
@@ -159,6 +163,7 @@ bool Game::tryAttack(int enemy) {
 
 bool Game::endTurn() {
     if (phase != Phase::PlayerTurn) return reject("Giliran pemain belum aktif.");
+    if (!pendingMoveLog.empty()) { note(pendingMoveLog); pendingMoveLog.clear(); }
     phase = Phase::EnemyTurn;
     enemyIndex = 0;
     lastAttacker = -1;
@@ -169,6 +174,7 @@ bool Game::endTurn() {
 bool Game::tryGuard() {
     if (phase != Phase::PlayerTurn) return reject("Bertahan hanya pada giliran pemain.");
     if (!canGuard()) return reject("Jatah serangan sudah terpakai.");
+    if (!pendingMoveLog.empty()) { note(pendingMoveLog); pendingMoveLog.clear(); }
     guarding = true;
     moved = true;
     attacked = true;
@@ -204,7 +210,7 @@ void Game::stepEnemy() {
         return;
     }
     auto& enemy = enemies[current];
-    const std::string name = current == 0 ? "Goblin" : "Bandit";
+    const std::string name = enemyName(current);
     if (distance(enemy.position, player.position) != 1) {
         std::vector<Position> best;
         std::array<std::vector<Position>, 4> candidates;

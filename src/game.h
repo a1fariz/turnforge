@@ -45,6 +45,7 @@ struct Game {
     Position moveOrigin{1, 6};
     int enemyIndex = 0;
     int lastAttacker = -1;
+    std::string pendingMoveLog;
     std::vector<std::string> log;
     std::string message;
 

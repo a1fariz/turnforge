@@ -135,8 +135,9 @@ void board(const Game& g, const Characters& characters, Rectangle bounds, bool i
     }
     const Position targetTile = turnforge::inBounds(previewPos) ? previewPos : g.player.position;
     if (std::any_of(intents.begin(), intents.end(), [](const EnemyIntent& intent) { return intent.damage > 0; })) {
-        DrawRectangleLinesEx({bounds.x + targetTile.x * tile + 2, bounds.y + targetTile.y * tile + 2,
-                              tile - 4, tile - 4}, 3, Orange);
+        const float inset = targetTile == hover ? 5.0f : 2.0f;
+        DrawRectangleLinesEx({bounds.x + targetTile.x * tile + inset, bounds.y + targetTile.y * tile + inset,
+                              tile - inset * 2, tile - inset * 2}, 3, Orange);
     }
     characters.draw(g, bounds, interactive);
     if (interactive) {
@@ -613,25 +614,40 @@ int main(int argc, char** argv) {
                 game.start(); enemyTimer = 0; ++restarts;
                 valid = valid && game.validInitialLayout() && game.round == 1 && !game.moved && !game.attacked && game.log.size() == 1;
             }
-            if (frames == 185) {
+            if (frames == 171) {
+                const auto center = tileCenter({4, 6}, Board);
+                PlayAutomationEvent({0, 7, {static_cast<int>(center.x), static_cast<int>(center.y), 0, 0}});
+                valid = game.previewAt({4, 6}).size() == 2 && valid;
+            }
+            if (frames == 173) {
+                PlayAutomationEvent({0, 7, {640, 700, 0, 0}});
+                valid = game.tryMove({2, 6}) && valid;
+            }
+            if (frames == 182) {
+                valid = game.canUndoMove() && !characters.busy() && valid;
+            }
+            if (frames == 183) {
+                valid = game.tryUndoMove() && valid;
+            }
+            if (frames == 195) {
                 valid = prepareCombat(game) && valid;
                 guardHpBefore = game.player.hp;
             }
-            if (frames == 215) {
+            if (frames == 225) {
                 const auto intents = game.enemyIntents();
                 int damage = 0;
                 for (const auto& intent : intents) damage += intent.damage;
                 verifiedPreview = intents.size() == 2 && damage == 4 && !characters.busy();
                 valid = verifiedPreview && valid;
             }
-            if (frames == 220) {
+            if (frames == 230) {
                 valid = game.tryGuard() && valid;
                 int damage = 0;
                 for (const auto& intent : game.enemyIntents()) damage += intent.damage;
                 verifiedPreview = verifiedPreview && damage == 2;
             }
-            if (frames == 235) { valid = game.endTurn() && valid; enemyTimer = 0; }
-            if (frames == 350) {
+            if (frames == 242) { valid = game.endTurn() && valid; enemyTimer = 0; }
+            if (frames == 355) {
                 verifiedGuard = game.phase == Phase::PlayerTurn && !game.guarding && game.player.hp == guardHpBefore - 2;
                 valid = valid && verifiedGuard;
             }
@@ -676,11 +692,13 @@ int main(int argc, char** argv) {
             if (frames == 58) capture("08-character-attack");
             if (frames == 105) capture("04-victory");
             if (frames == 150) capture("05-defeat");
-            if (frames == 180) capture("06-restart");
-            if (frames == 230) capture("09-guard");
-            if (frames == 215) capture("11-enemy-preview");
-            if (frames == 255) capture("10-guard-hit");
-            const bool captureRecovery = frames == 4 || frames == 11 || frames == 19 || frames == 21 || frames == 59 || frames == 106 || frames == 151 || frames == 181 || frames == 216 || frames == 231 || frames == 256;
+            if (frames == 170) capture("06-restart");
+            if (frames == 172) capture("12-hover-preview");
+            if (frames == 182) capture("13-undo-move");
+            if (frames == 238) capture("09-guard");
+            if (frames == 225) capture("11-enemy-preview");
+            if (frames == 262) capture("10-guard-hit");
+            const bool captureRecovery = frames == 4 || frames == 11 || frames == 19 || frames == 21 || frames == 59 || frames == 106 || frames == 151 || frames == 171 || frames == 173 || frames == 183 || frames == 226 || frames == 239 || frames == 263;
             if (frames > (benchmarkSeconds > 0 ? 360 : 5) && !captureRecovery)
                 frameTimes.push_back(GetFrameTime() * 1000.0);
         }

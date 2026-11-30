@@ -468,13 +468,14 @@ void undoMoveRules() {
     expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo on title");
     game.start();
     expect(!game.canUndoMove() && !game.tryUndoMove(), "Cannot undo before moving");
+    game.log = {"A", "B", "C", "D", "E"};
     const auto initialIntents = game.enemyIntents();
     const auto initialLog = game.log;
     expect(game.tryMove({4, 6}) && game.canUndoMove(), "Undo should be available after moving");
     expect(game.tryUndoMove(), "Undo move failed");
     expect(game.player.position == Position{1, 6} && !game.moved && game.canMove() && !game.canUndoMove(),
            "Undo should restore origin and movement");
-    expect(game.log == initialLog, "Undo should keep combat journal free of cancelled move churn");
+    expect(game.log == initialLog, "Undo must preserve all 5 prior journal entries without eviction");
     expect(!game.tryUndoMove(), "Cannot undo twice in a row");
     const auto restoredIntents = game.enemyIntents();
     expect(restoredIntents.size() == initialIntents.size() && restoredIntents[1].route == initialIntents[1].route,
